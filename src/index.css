@@ -66,6 +66,43 @@ h2 {
   text-align: center;
 }
 
+.tools {
+  display: flex;
+  gap: 20px;
+  margin-top: 6px;
+}
+
+.notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.trash {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.trash li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.trash .danger {
+  margin-right: 0;
+  padding: 0 8px;
+}
+
 .books {
   list-style: none;
   margin: 20px 0 0;

@@ -5,6 +5,8 @@ export interface Book {
   totalPages: number
   pagesRead: number
   updatedAt: string
+  /** Set while the book sits in the trash; absent on active books. */
+  deletedAt?: string
 }
 
 /**
