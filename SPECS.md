@@ -29,7 +29,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.3.1 is live. See F-016 for the version scheme.
+- **Version:** v0.4.0 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
 
 ## Shipped
@@ -184,10 +184,8 @@ Status: Shipped in v0.3.0
 - A day or month where more pages were removed than added shows a gray bar below zero.
 - The two totals count the books in the list, not the trash. The chart counts every log entry, including those of books since erased, so the two can differ.
 
-## Planned
-
 ### F-017 Book covers from Google Books
-Status: Planned
+Status: Shipped in v0.4.0
 
 - The user searches the Google Books API to find a book, so their books are easy to recognize.
 - When adding a book, picking a search result fills in the title, author, page count and cover. The user can still edit every field.
@@ -195,10 +193,23 @@ Status: Planned
 - The chosen cover is shown on the book's card.
 - The chosen cover is saved on the device, so it shows offline. Searching needs a connection.
 
+How it works:
+- The book form has a "Search Google Books" button. It searches with the form's title and author fields and lists up to 8 results.
+- A stored book keeps its own title, author and page count when a result is picked, because its edition may differ; only the cover is taken.
+- A result with no page count leaves the total pages empty for the user to fill in.
+- The form shows the chosen cover with a "remove cover" option.
+- Only the cover's web address is stored on the book. The image itself is kept by the app's offline cache, up to 300 covers. Google's images cannot be read by scripts, so they cannot be stored with the book data.
+- A cover that was never loaded while online does not show offline; the card then shows no cover.
+- For a native app (Capacitor), the offline cover cache needs to be checked again: it depends on the service worker.
+
 API key:
 - Requests carry a Google Books API key. The owner has created one.
 - The key is read at build time from the environment variable `VITE_GOOGLE_BOOKS_API_KEY`. Locally it lives in `.env.local`, which git ignores. For deploys it is a GitHub Actions secret of the same name.
 - The key is never committed. It is still visible in the deployed app's code, as in any web app, so it must stay restricted to this site's address and to the Books API.
+
+## Planned
+
+Nothing is planned right now. New requests go here.
 
 ## Paused
 
@@ -245,6 +256,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Released v0.4.0: F-017 (Google Books search and covers). |
 | 2026-12-17 | Released v0.3.1: fixes the book card's progress bar, which v0.3.0 shrank to 24px wide (F-001). |
 | 2026-12-17 | Released v0.3.0: F-008 (profile) and F-009 (metrics). |
 | 2026-12-17 | Released v0.2.1: the app reloads itself when a new version is installed (F-006). Fixes the old version showing after a release, which hid the new side panel button. |

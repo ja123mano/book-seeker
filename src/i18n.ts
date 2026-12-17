@@ -45,6 +45,16 @@ const es = {
   delete: 'Eliminar',
   cancel: 'Cancelar',
   save: 'Guardar',
+  searchGoogleBooks: 'Buscar en Google Books',
+  searching: 'Buscando…',
+  searchHintNew: 'Busca por título y autor. Al elegir un resultado se llenan los datos y la portada.',
+  searchHintEdit: 'Busca por título y autor. Al elegir un resultado se usa su portada.',
+  searchNoResults: 'No se encontraron libros.',
+  searchOffline: 'Sin conexión. La búsqueda necesita internet.',
+  searchFailed: 'La búsqueda falló. Inténtalo más tarde.',
+  pagesShort: (n: number) => `${n} págs.`,
+  coverAlt: 'Portada',
+  removeCover: 'Quitar portada',
 
   movedToTrash: 'Libro movido a la papelera.',
   importUnreadable: 'No se pudo leer el archivo. Debe ser un Excel .xlsx.',
@@ -85,7 +95,7 @@ const es = {
     {
       question: 'Cómo usar la app',
       steps: [
-        'Toca el botón + para agregar un libro. Escribe el título, el autor y las páginas totales.',
+        'Toca el botón + para agregar un libro. Escribe el título y toca "Buscar en Google Books" para llenar el autor, las páginas y la portada. También puedes escribir los datos a mano.',
         'Cuando leas, escribe tu página actual en la tarjeta del libro, o toca +1, +10 o +25.',
         'La barra muestra tu avance. Al llegar a la última página, el libro queda como "Terminado".',
         'Toca "Editar" para corregir los datos de un libro o eliminarlo.',
@@ -210,6 +220,16 @@ const en: Dictionary = {
   delete: 'Delete',
   cancel: 'Cancel',
   save: 'Save',
+  searchGoogleBooks: 'Search Google Books',
+  searching: 'Searching…',
+  searchHintNew: 'Searches by title and author. Picking a result fills in the details and the cover.',
+  searchHintEdit: 'Searches by title and author. Picking a result uses its cover.',
+  searchNoResults: 'No books were found.',
+  searchOffline: 'No connection. Search needs the internet.',
+  searchFailed: 'The search failed. Try again later.',
+  pagesShort: (n) => `${n} pages`,
+  coverAlt: 'Cover',
+  removeCover: 'Remove cover',
 
   movedToTrash: 'Book moved to the trash.',
   importUnreadable: 'Could not read the file. It must be an Excel .xlsx file.',
@@ -249,7 +269,7 @@ const en: Dictionary = {
     {
       question: 'How to use the app',
       steps: [
-        'Tap the + button to add a book. Enter the title, the author and the total pages.',
+        'Tap the + button to add a book. Enter the title and tap "Search Google Books" to fill in the author, the pages and the cover. You can also type the details yourself.',
         'When you read, type your current page on the book card, or tap +1, +10 or +25.',
         'The bar shows your progress. At the last page, the book is marked "Finished".',
         'Tap "Edit" to correct a book\'s details or delete it.',

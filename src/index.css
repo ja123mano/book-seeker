@@ -151,6 +151,20 @@ h2 {
   gap: 12px;
 }
 
+.card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.cover {
+  flex: none;
+  width: 48px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--line);
+}
+
 .bar {
   height: 10px;
   margin-top: 14px;
@@ -332,6 +346,9 @@ button:disabled {
 .sheet {
   width: 100%;
   max-width: 560px;
+  /* Search results can make the form taller than the screen. */
+  max-height: 92dvh;
+  overflow-y: auto;
   display: grid;
   gap: 14px;
   padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px);
@@ -708,4 +725,68 @@ legend + .group-label {
 
 .card > .empty {
   margin: 20px 0 8px;
+}
+
+/* Google Books search in the book form */
+
+.search {
+  display: grid;
+  gap: 8px;
+}
+
+.search .hint,
+.search .error {
+  margin: 0;
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40dvh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.results li + li {
+  border-top: 1px solid var(--line);
+}
+
+.results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  font-weight: 400;
+  border: 0;
+  border-radius: 0;
+}
+
+.results img,
+.no-cover {
+  flex: none;
+  width: 36px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.results span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.results small {
+  color: var(--muted);
+}
+
+.cover-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }

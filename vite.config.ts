@@ -15,6 +15,24 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      workbox: {
+        runtimeCaching: [
+          {
+            // Book covers from Google Books, kept on the device so they show
+            // offline. Only `zoom=1` images are stored: that is the size saved
+            // on a book. The search list uses a smaller size, which is not.
+            // The images allow no cross-site reads, so the responses are
+            // opaque (status 0) and must be allowed explicitly.
+            urlPattern: /^https:\/\/books\.google\.com\/books\/content\?.*zoom=1/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'book-covers',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 300, purgeOnQuotaError: true },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Book Seeker',
         short_name: 'Libros',

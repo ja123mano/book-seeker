@@ -5,6 +5,8 @@ export interface Book {
   totalPages: number
   pagesRead: number
   updatedAt: string
+  /** Cover image URL from Google Books (https, contains `zoom=1`). */
+  cover?: string
   /** Set while the book sits in the trash; absent on active books. */
   deletedAt?: string
 }

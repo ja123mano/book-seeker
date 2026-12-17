@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react'
+import { searchBooks, SearchOfflineError, type BookResult } from '../googleBooks'
 import { useI18n } from '../i18n'
 import type { Book } from '../storage'
 import { clamp } from '../util'
+
+type Search =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'done'; results: BookResult[] }
+  | { status: 'error'; offline: boolean }
 
 export function BookForm({
   book,
@@ -19,6 +26,32 @@ export function BookForm({
   const [author, setAuthor] = useState(book?.author ?? '')
   const [totalPages, setTotalPages] = useState(book ? String(book.totalPages) : '')
   const [pagesRead, setPagesRead] = useState(book ? String(book.pagesRead) : '0')
+  const [cover, setCover] = useState(book?.cover)
+  const [search, setSearch] = useState<Search>({ status: 'idle' })
+
+  const query = `${title} ${author}`.trim()
+
+  const runSearch = async () => {
+    if (query === '') return
+    setSearch({ status: 'loading' })
+    try {
+      setSearch({ status: 'done', results: await searchBooks(query) })
+    } catch (err) {
+      setSearch({ status: 'error', offline: err instanceof SearchOfflineError })
+    }
+  }
+
+  const pick = (result: BookResult) => {
+    // A new book takes everything from the result. A stored book keeps its own
+    // details (its edition may differ) and only takes the cover.
+    if (!book) {
+      setTitle(result.title)
+      setAuthor(result.author)
+      if (result.totalPages > 0) setTotalPages(String(result.totalPages))
+    }
+    if (result.cover) setCover(result.cover)
+    setSearch({ status: 'idle' })
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -30,6 +63,7 @@ export function BookForm({
       totalPages: total,
       pagesRead: clamp(Math.round(Number(pagesRead) || 0), 0, total),
       updatedAt: new Date().toISOString(),
+      ...(cover ? { cover } : {}),
     })
   }
 
@@ -45,6 +79,60 @@ export function BookForm({
           {t.fieldAuthor}
           <input value={author} onChange={(e) => setAuthor(e.target.value)} />
         </label>
+
+        <div className="search">
+          <button
+            type="button"
+            onClick={() => void runSearch()}
+            disabled={query === '' || search.status === 'loading'}
+          >
+            {search.status === 'loading' ? t.searching : t.searchGoogleBooks}
+          </button>
+          <p className="hint">{book ? t.searchHintEdit : t.searchHintNew}</p>
+          {search.status === 'error' && (
+            <p className="error" role="alert">
+              {search.offline ? t.searchOffline : t.searchFailed}
+            </p>
+          )}
+          {search.status === 'done' && search.results.length === 0 && (
+            <p className="hint" role="status">
+              {t.searchNoResults}
+            </p>
+          )}
+          {search.status === 'done' && search.results.length > 0 && (
+            <ul className="results">
+              {search.results.map((result) => (
+                <li key={result.id}>
+                  <button type="button" onClick={() => pick(result)}>
+                    {result.thumb ? (
+                      <img src={result.thumb} alt="" width="36" height="54" loading="lazy" />
+                    ) : (
+                      <span className="no-cover" />
+                    )}
+                    <span>
+                      <strong>{result.title}</strong>
+                      <small>
+                        {[result.author, result.totalPages > 0 && t.pagesShort(result.totalPages)]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {cover && (
+          <div className="cover-row">
+            <img className="cover" src={cover} alt={t.coverAlt} width="48" height="72" />
+            <button type="button" className="link" onClick={() => setCover(undefined)}>
+              {t.removeCover}
+            </button>
+          </div>
+        )}
+
         <div className="row">
           <label>
             {t.fieldTotalPages}

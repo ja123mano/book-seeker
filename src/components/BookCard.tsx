@@ -14,6 +14,8 @@ export function BookCard({
 }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState(String(book.pagesRead))
+  // Offline, a cover that was never cached fails to load; hide it then.
+  const [coverFailed, setCoverFailed] = useState(false)
 
   const commitDraft = () => {
     const n = Number(draft)
@@ -32,7 +34,18 @@ export function BookCard({
   return (
     <li className={done ? 'card done' : 'card'}>
       <div className="card-head">
-        <div>
+        {book.cover && !coverFailed && (
+          <img
+            className="cover"
+            src={book.cover}
+            alt=""
+            width="48"
+            height="72"
+            loading="lazy"
+            onError={() => setCoverFailed(true)}
+          />
+        )}
+        <div className="card-title">
           <h2>{book.title}</h2>
           {book.author && <p className="author">{book.author}</p>}
         </div>
