@@ -31,6 +31,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Language:** English and Spanish (F-012).
 - **Version:** v0.4.0 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
+- **Branches:** work is committed and pushed to `develop`. `main` only changes when `develop` is merged into it, and that merge is the release.
 
 ## Shipped
 
@@ -272,10 +273,7 @@ The celebration, played when the user confirms:
 
 Effect on other features:
 - "Finished" now means confirmed by the user, not only pages read equal to total pages. The "Terminado" label (F-001), the finished count in the header (F-001) and "books read" in Metrics (F-009) follow this.
-
-Open questions:
-- Banner content. Assumed: all three extras (page count, days taken, new total of books read). Any of them can be cut.
-- Does a book at its last page, but not yet confirmed, count toward "books read"? Assumed: no.
+- A book at its last page but not yet confirmed does not count toward "books read".
 
 
 ## Paused
@@ -322,6 +320,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Confirmed the last two F-025 assumptions. Work now goes to the `develop` branch; merging it into `main` releases. |
 | 2026-12-17 | Detailed F-025: a "Complete book?" button confirms completion before the celebration; confetti; a finished color per theme. |
 | 2026-12-17 | Confirmed the assumptions for F-021 and F-023. Added Excel export to F-021. Logged F-025 (book completion celebration) as planned. |
 | 2026-12-17 | Logged F-021 (export and backup), F-022 (remove the sample book), F-023 (automated tests) and F-024 (phone back button) as planned. The first two were known gaps. |
