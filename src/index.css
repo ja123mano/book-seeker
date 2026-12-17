@@ -614,7 +614,7 @@ legend + .group-label {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
-.bar {
+.col-bar {
   position: absolute;
   left: 50%;
   /* Capped at 24px; the 2px taken off keeps a gap between neighbors. */
@@ -625,7 +625,7 @@ legend + .group-label {
   border-radius: 4px 4px 0 0;
 }
 
-.bar.negative {
+.col-bar.negative {
   background: var(--muted);
   border-radius: 0 0 4px 4px;
 }

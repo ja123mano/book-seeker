@@ -56,7 +56,7 @@ export function BarChart({
             >
               {bucket.pages !== 0 && (
                 <span
-                  className={bucket.pages < 0 ? 'bar negative' : 'bar'}
+                  className={bucket.pages < 0 ? 'col-bar negative' : 'col-bar'}
                   style={{
                     bottom: fromBottom(Math.min(0, bucket.pages)),
                     height: `${(Math.abs(bucket.pages) / span) * 100}%`,

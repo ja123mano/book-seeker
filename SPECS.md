@@ -29,7 +29,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.3.0 is live. See F-016 for the version scheme.
+- **Version:** v0.3.1 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
 
 ## Shipped
@@ -245,6 +245,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Released v0.3.1: fixes the book card's progress bar, which v0.3.0 shrank to 24px wide (F-001). |
 | 2026-12-17 | Released v0.3.0: F-008 (profile) and F-009 (metrics). |
 | 2026-12-17 | Released v0.2.1: the app reloads itself when a new version is installed (F-006). Fixes the old version showing after a release, which hid the new side panel button. |
 | 2026-12-17 | Released v0.2.0: F-007 (side panel), F-010 (reading log), F-012 (language), F-013 (theme), F-014 (font size), F-015 (help) and F-016 (about). |
