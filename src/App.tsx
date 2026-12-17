@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookCard } from './components/BookCard'
 import { BookForm } from './components/BookForm'
+import { Celebration, type CelebrationInfo } from './components/Celebration'
 import { AboutPage, HelpPage } from './components/InfoPages'
 import { MetricsPage } from './components/MetricsPage'
 import { ProfilePage } from './components/ProfilePage'
 import { SettingsPage } from './components/SettingsPage'
 import { SidePanel } from './components/SidePanel'
 import { TrashPage } from './components/TrashPage'
+import { buildBackup, parseBackup } from './backup'
+import { daysTaken, dropStaleCompletions, isFinished } from './completion'
+import { downloadBlob, fileDate } from './download'
+import { buildExcel } from './exportExcel'
 import { detectLang, dictionaries, I18nContext } from './i18n'
 import { mergeImport, parseExcel } from './importExcel'
 import { loadProfile, saveProfile, type Profile } from './profile'
 import { applySettings, loadSettings, saveSettings, syncThemeColor, type Settings } from './settings'
-import { diffLog, initialLog, localStore, type Book, type LogEntry } from './storage'
+import {
+  atLastPage,
+  diffLog,
+  initialLog,
+  localStore,
+  type Book,
+  type LogEntry,
+} from './storage'
+import { useBackButton } from './useBackButton'
 import { clamp } from './util'
 
 const store = localStore
@@ -29,7 +42,9 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Book | 'new' | null>(null)
   const [notice, setNotice] = useState('')
+  const [celebration, setCelebration] = useState<CelebrationInfo | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const backupRef = useRef<HTMLInputElement>(null)
 
   const lang = settings.language ?? detectLang()
   const t = dictionaries[lang]
@@ -55,9 +70,19 @@ export default function App() {
     return () => dark.removeEventListener('change', syncThemeColor)
   }, [])
 
+  // The phone's back button closes whatever is open, topmost first.
+  useBackButton([
+    { open: view !== 'home', close: () => setView('home') },
+    { open: panelOpen, close: () => setPanelOpen(false) },
+    { open: editing !== null, close: () => setEditing(null) },
+    { open: celebration !== null, close: () => setCelebration(null) },
+  ])
+
   if (all === null) return null
 
-  const commit = (next: Book[]) => {
+  const commit = (changed: Book[]) => {
+    // A book that is no longer at its last page stops being finished.
+    const next = dropStaleCompletions(changed)
     const entries = diffLog(all, next)
     if (entries.length > 0) {
       const nextLog = [...log, ...entries]
@@ -118,6 +143,68 @@ export default function App() {
     )
   }
 
+  // The user confirmed a book at its last page as finished.
+  const complete = (book: Book) => {
+    if (!atLastPage(book) || book.completedAt) return
+    const now = new Date()
+    const next = all.map((b) => (b.id === book.id ? { ...b, completedAt: now.toISOString() } : b))
+    commit(next)
+    setCelebration({
+      title: book.title,
+      pages: book.totalPages,
+      days: daysTaken(log, book.id, now),
+      booksRead: next.filter((b) => !b.deletedAt && isFinished(b)).length,
+    })
+  }
+
+  const exportExcel = async () => {
+    if (books.length === 0) {
+      setNotice(t.exportEmpty)
+      return
+    }
+    try {
+      const blob = await buildExcel(books, [
+        t.fieldTitle,
+        t.fieldAuthor,
+        t.fieldTotalPages,
+        t.fieldPagesRead,
+      ])
+      downloadBlob(blob, `book-seeker-${fileDate(new Date())}.xlsx`)
+      setNotice(t.exportDone(books.length))
+    } catch {
+      setNotice(t.exportFailed)
+    }
+  }
+
+  const saveBackup = () => {
+    const now = new Date()
+    const backup = buildBackup({ books: all, log, profile, settings }, __APP_VERSION__, now)
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    downloadBlob(blob, `book-seeker-backup-${fileDate(now)}.json`)
+    setNotice(t.backupSaved)
+  }
+
+  // Restoring replaces everything stored on the device with the file's data.
+  const restoreBackup = async (file: File) => {
+    const backup = await file.text().then(parseBackup, () => null)
+    if (!backup) {
+      setNotice(t.restoreUnreadable)
+      return
+    }
+    const inTrash = backup.books.filter((b) => b.deletedAt).length
+    const date = new Date(backup.exportedAt).toLocaleDateString(lang, { dateStyle: 'long' })
+    const contents = t.restoreContents(backup.books.length - inTrash, inTrash, backup.log.length)
+    if (!confirm(t.restoreConfirm(date, contents))) return
+    setAll(backup.books)
+    setLog(backup.log)
+    void store.save(backup.books)
+    void store.saveLog(backup.log)
+    changeSettings(backup.settings)
+    changeProfile(backup.profile)
+    setView('home')
+    setNotice(t.restoreDone)
+  }
+
   const importFile = async (file: File) => {
     let rows
     try {
@@ -138,7 +225,7 @@ export default function App() {
   }
 
   const totalRead = books.reduce((sum, b) => sum + b.pagesRead, 0)
-  const finished = books.filter((b) => b.totalPages > 0 && b.pagesRead >= b.totalPages).length
+  const finished = books.filter(isFinished).length
   const goHome = () => setView('home')
 
   return (
@@ -185,10 +272,10 @@ export default function App() {
           <ul className="books">
             {books.map((book) => (
               <BookCard
-                // Remount when the stored page changes so the input draft resets to it.
-                key={`${book.id}:${book.pagesRead}`}
+                key={book.id}
                 book={book}
                 onPages={(pages) => setPagesRead(book, pages)}
+                onComplete={() => complete(book)}
                 onEdit={() => setEditing(book)}
               />
             ))}
@@ -213,6 +300,17 @@ export default function App() {
           if (file) void importFile(file)
         }}
       />
+      <input
+        ref={backupRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void restoreBackup(file)
+        }}
+      />
 
       {panelOpen && (
         <SidePanel
@@ -222,6 +320,9 @@ export default function App() {
             { label: t.navProfile, onSelect: () => setView('profile') },
             { label: t.navMetrics, onSelect: () => setView('metrics') },
             { label: t.navImport, onSelect: () => fileRef.current?.click() },
+            { label: t.navExport, onSelect: () => void exportExcel() },
+            { label: t.navBackup, onSelect: saveBackup },
+            { label: t.navRestore, onSelect: () => backupRef.current?.click() },
             { label: t.navTrash(trash.length), onSelect: () => setView('trash') },
             { label: t.navSettings, onSelect: () => setView('settings') },
             { label: t.navHelp, onSelect: () => setView('help') },
@@ -238,6 +339,8 @@ export default function App() {
           onCancel={() => setEditing(null)}
         />
       )}
+
+      {celebration && <Celebration info={celebration} onClose={() => setCelebration(null)} />}
     </I18nContext.Provider>
   )
 }

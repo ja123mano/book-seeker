@@ -1,19 +1,33 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
-import type { Book } from '../storage'
+import { isFinished } from '../completion'
+import { atLastPage, type Book } from '../storage'
 import { clamp, percent } from '../util'
 
 export function BookCard({
   book,
   onPages,
+  onComplete,
   onEdit,
 }: {
   book: Book
   onPages: (pages: number) => void
+  /** The user confirms the book, which is at its last page, as finished. */
+  onComplete: () => void
   onEdit: () => void
 }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState(String(book.pagesRead))
+  // When the stored page changes, the field shows it. This is done while
+  // rendering, not by remounting the card, so the progress bar can animate.
+  const [shownPage, setShownPage] = useState(book.pagesRead)
+  if (shownPage !== book.pagesRead) {
+    setShownPage(book.pagesRead)
+    setDraft(String(book.pagesRead))
+  }
+  const finished = isFinished(book)
+  // Only a book finished while its card is on screen plays the card animation.
+  const [startedFinished] = useState(finished)
   // Offline, a cover that was never cached fails to load; hide it then.
   const [coverFailed, setCoverFailed] = useState(false)
 
@@ -29,10 +43,10 @@ export function BookCard({
 
   const pct = percent(book)
   const left = book.totalPages - book.pagesRead
-  const done = left <= 0 && book.totalPages > 0
+  const atEnd = atLastPage(book)
 
   return (
-    <li className={done ? 'card done' : 'card'}>
+    <li className={finished ? (startedFinished ? 'card done' : 'card done pop') : 'card'}>
       <div className="card-head">
         {book.cover && !coverFailed && (
           <img
@@ -66,8 +80,16 @@ export function BookCard({
 
       <p className="stats">
         <strong>{pct.toFixed(2)}%</strong>
-        <span>{done ? t.finished : t.pagesLeft(left)}</span>
+        <span>{finished ? t.finished : atEnd ? t.allPagesRead : t.pagesLeft(left)}</span>
       </p>
+
+      {atEnd && !finished && (
+        // Reaching the last page is not enough: the user confirms, so pages
+        // entered by mistake can be corrected without a celebration.
+        <button className="primary complete" onClick={onComplete}>
+          {t.completeBook}
+        </button>
+      )}
 
       <div className="update">
         <label>
@@ -90,7 +112,7 @@ export function BookCard({
         </label>
         <div className="quick">
           {[1, 10, 25].map((n) => (
-            <button key={n} disabled={done} onClick={() => onPages(book.pagesRead + n)}>
+            <button key={n} disabled={atEnd} onClick={() => onPages(book.pagesRead + n)}>
               +{n}
             </button>
           ))}

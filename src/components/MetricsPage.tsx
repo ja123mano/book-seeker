@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isFinished } from '../completion'
 import { useI18n } from '../i18n'
 import { buildBuckets, RANGES, type Range } from '../metrics'
 import type { Book, LogEntry } from '../storage'
@@ -22,7 +23,7 @@ export function MetricsPage({
   const [now] = useState(() => new Date())
 
   const number = (n: number) => n.toLocaleString(lang)
-  const finished = books.filter((b) => b.totalPages > 0 && b.pagesRead >= b.totalPages).length
+  const finished = books.filter(isFinished).length
   const totalRead = books.reduce((sum, b) => sum + b.pagesRead, 0)
 
   const buckets = buildBuckets(log, range, now, lang)

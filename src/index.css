@@ -3,6 +3,10 @@
  * the phone through color-scheme. The Light and Dark themes pin color-scheme;
  * the colored themes replace the palette. The theme and font size are set as
  * data attributes on <html> (see settings.ts and the script in index.html).
+ *
+ * --done is the color of a finished book: its progress bar, its label and the
+ * tint of its card. Every theme sets its own, distinct from that theme's
+ * --accent so a finished book never looks like one in progress.
  */
 :root {
   color-scheme: light dark;
@@ -13,7 +17,7 @@
   --line: light-dark(#e6dfd5, #38322a);
   --accent: light-dark(#b4532a, #e08a5b);
   --accent-ink: light-dark(#ffffff, #1b140e);
-  --done: light-dark(#3f7d4e, #7fc291);
+  --done: light-dark(#37744a, #7fc291);
   --danger: light-dark(#b3261e, #f2877f);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -34,6 +38,7 @@
   --muted: #7a5f48;
   --line: #f1d6b8;
   --accent: #c2570c;
+  --done: #0f766e;
 }
 
 :root[data-theme='blue'] {
@@ -44,6 +49,7 @@
   --muted: #52627c;
   --line: #cfdef4;
   --accent: #1f5fc4;
+  --done: #955a06;
 }
 
 :root[data-theme='green'] {
@@ -54,7 +60,7 @@
   --muted: #52695a;
   --line: #cde4d3;
   --accent: #2a7a47;
-  --done: #2a7a47;
+  --done: #955a06;
 }
 
 /* Sizes below are in rem, so these three steps scale all text. */
@@ -142,6 +148,26 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px;
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease;
+}
+
+/* A finished book: the card takes a tint of the theme's finished color. */
+.card.done {
+  background: color-mix(in srgb, var(--done) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--done) 50%, var(--line));
+}
+
+/* Played once, on the card of a book finished while it is on screen. */
+.card.pop {
+  animation: pop 0.45s ease;
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.03);
+  }
 }
 
 .card-head {
@@ -177,7 +203,9 @@ h2 {
   height: 100%;
   background: var(--accent);
   border-radius: 999px;
-  transition: width 0.25s ease;
+  transition:
+    width 0.4s ease,
+    background-color 0.4s ease;
 }
 
 .done .bar-fill {
@@ -199,6 +227,11 @@ h2 {
 .done .stats span {
   color: var(--done);
   font-weight: 600;
+}
+
+.complete {
+  width: 100%;
+  margin-top: 12px;
 }
 
 .update {
@@ -391,11 +424,18 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
+  .panel,
+  .card.pop,
+  .celebration {
     animation: none;
   }
+  .card,
   .bar-fill {
     transition: none;
+  }
+  /* The banner and the finished color still show; only the motion goes. */
+  .confetti {
+    display: none;
   }
 }
 
@@ -789,4 +829,128 @@ legend + .group-label {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* Completion banner and confetti */
+
+.overlay.center {
+  align-items: center;
+  padding: 16px;
+}
+
+.celebration {
+  width: 100%;
+  max-width: 400px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px 20px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--done) 50%, var(--line));
+  border-radius: 20px;
+  animation: rise 0.3s ease;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+.celebration-mark {
+  width: 56px;
+  height: 56px;
+  padding: 12px;
+  fill: none;
+  stroke: var(--card);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: var(--done);
+  border-radius: 50%;
+}
+
+.celebration h2 {
+  font-size: 1.4rem;
+}
+
+.celebration p {
+  margin: 0;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.celebration p strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.facts {
+  list-style: none;
+  width: 100%;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.facts li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 4px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.facts strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.celebration .primary {
+  width: 100%;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  width: var(--size);
+  height: calc(var(--size) * 0.5);
+  background: var(--color);
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall var(--time) cubic-bezier(0.25, 0.5, 0.5, 1) var(--delay) forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin));
+  }
 }

@@ -1,4 +1,4 @@
-import type { Lang } from './i18n'
+import { LANGS, type Lang } from './i18n'
 
 export const THEMES = ['light', 'dark', 'orange', 'blue', 'green'] as const
 export type Theme = (typeof THEMES)[number]
@@ -15,6 +15,21 @@ export interface Settings {
 
 // index.html reads this same key before first paint; keep the two in step.
 const KEY = 'book-seeker:settings:v1'
+
+/** Valid settings from data of unknown shape, such as a backup file. */
+export function cleanSettings(value: unknown): Settings {
+  const data = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const oneOf = <T extends string>(options: readonly T[], item: unknown) =>
+    options.find((option) => option === item)
+  const language = oneOf(LANGS, data.language)
+  const theme = oneOf(THEMES, data.theme)
+  const fontSize = oneOf(FONT_SIZES, data.fontSize)
+  return {
+    ...(language ? { language } : {}),
+    ...(theme ? { theme } : {}),
+    ...(fontSize ? { fontSize } : {}),
+  }
+}
 
 export function loadSettings(): Settings {
   try {

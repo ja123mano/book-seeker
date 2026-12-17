@@ -43,6 +43,22 @@ export interface Profile {
 const KEY = 'book-seeker:profile:v1'
 const EMPTY: Profile = { name: '', genres: [], authors: [] }
 
+const GENRES: readonly string[] = [...FICTION_GENRES, ...NONFICTION_GENRES]
+
+/** A valid profile from data of unknown shape, such as a backup file. */
+export function cleanProfile(value: unknown): Profile {
+  const data = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const strings = (list: unknown) =>
+    Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : []
+  return {
+    name: typeof data.name === 'string' ? data.name : '',
+    genres: strings(data.genres)
+      .filter((genre): genre is Genre => GENRES.includes(genre))
+      .slice(0, MAX_GENRES),
+    authors: strings(data.authors).slice(0, MAX_AUTHORS),
+  }
+}
+
 export function loadProfile(): Profile {
   try {
     return { ...EMPTY, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Profile>) }

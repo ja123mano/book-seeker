@@ -2,7 +2,7 @@ import type { Book } from './storage'
 
 export type ImportedRow = Pick<Book, 'title' | 'author' | 'totalPages' | 'pagesRead'>
 
-type Cell = string | number | boolean | Date | null
+export type Cell = string | number | boolean | Date | null
 
 /** Lowercase, no accents, trimmed: "Título " and "titulo" compare equal. */
 const norm = (value: unknown) =>
@@ -55,7 +55,11 @@ function mapHeaders(header: Cell[]): Record<keyof ImportedRow, number> | null {
 export async function parseExcel(file: File): Promise<ImportedRow[]> {
   // Loaded on demand so the parser is not part of the initial bundle.
   const { readSheet } = await import('read-excel-file/browser')
-  const rows: Cell[][] = await readSheet(file)
+  return rowsToBooks(await readSheet(file))
+}
+
+/** Turns a sheet's rows into book rows. Rows with no title are left out. */
+export function rowsToBooks(rows: Cell[][]): ImportedRow[] {
   if (rows.length === 0) return []
 
   // With no recognizable header, assume the original sheet's order: A to D.

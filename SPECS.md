@@ -29,8 +29,8 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.4.0 is live. See F-016 for the version scheme.
-- **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
+- **Version:** v0.4.0 is live. v0.5.0 (F-021 to F-025) is built on `develop` and not released. See F-016 for the version scheme.
+- **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` runs the tests (F-023) and then deploys.
 - **Branches:** work is committed and pushed to `develop`. `main` only changes when `develop` is merged into it, and that merge is the release.
 
 ## Shipped
@@ -211,7 +211,7 @@ API key:
 ## Planned
 
 ### F-021 Export and backup
-Status: Planned
+Status: In progress. Built on `develop` for v0.5.0, not released yet.
 
 The app has no way to get data out. Clearing the browser's site data, or losing the phone, loses everything.
 
@@ -226,16 +226,30 @@ Excel export:
 - The file has the columns the import (F-005) reads: title, author, total pages and pages read. Exporting and importing the same file changes nothing.
 - It holds the books in the list only. The trash, the reading log, the profile and the settings are in the backup file, not here.
 
+How it works:
+- The side panel has three new items: "Export Excel", "Save backup" and "Restore backup".
+- Both files are saved as browser downloads, named `book-seeker-YYYY-MM-DD.xlsx` and `book-seeker-backup-YYYY-MM-DD.json`.
+- The Excel file's header row is in the app's language. The import reads both languages.
+- Before restoring, the app shows the backup's date, its number of books, how many are in the trash and its number of reading log entries, and asks to continue.
+- A file that is not a Book Seeker backup is refused and nothing changes. Inside a backup, entries that are not valid books or log entries are left out, and a cover address is kept only if it starts with `https://`.
+- The backup file carries a layout number (`format: 1`), so later versions of the app can still read old backups.
+- Limit: two books in the list with the same title and author are one book to the import (F-005), so importing an export of such a list merges them. A backup has no such limit.
+- Not tested yet: saving the files from the app installed on a phone. The tests cover a desktop browser set to a phone-sized screen.
+
 ### F-022 Remove the sample book
-Status: Planned
+Status: In progress. Built on `develop` for v0.5.0, not released yet.
 
 A new install starts with one sample book, the owner's "Personas Desconocidas". It must go before other people use the app.
 
 - A new install starts with an empty list and the "no books yet" message.
 - No existing device loses a book. The sample is only stored once the list is first changed, so a device still showing the unsaved sample has it saved as a normal book when this ships.
 
+How it works:
+- A device with no stored book list but with a stored reading log has opened an earlier version, so it was showing the unsaved sample: the sample is stored as a normal book. Every version since v0.2.0 stores the log on first open.
+- A device with neither is a new install: it starts empty, and the empty list is stored at once.
+
 ### F-023 Automated tests
-Status: Planned
+Status: In progress. Built on `develop` for v0.5.0, not released yet.
 
 Nothing checks the existing screens when new ones are added. In v0.3.0 a new style shrank the book card's progress bar and the mistake reached the live app.
 
@@ -244,8 +258,16 @@ Nothing checks the existing screens when new ones are added. In v0.3.0 a new sty
 - The tests run on every push. A failing test stops the deploy, so a broken build cannot go live.
 - Tools: Vitest for the logic tests and Playwright for the browser tests, both as development-only dependencies.
 
+How it works:
+- `npm test` runs the logic tests (`src/*.test.ts`). They also cover the stored-data migrations, book completion, the backup file, and an Excel export read back by the import.
+- `npm run test:e2e` runs the browser tests (`e2e/`). They build the app and drive the production build in Chromium at a phone's screen size, each test with empty storage. They also cover book completion, the back button, a backup saved and restored, an Excel file exported and imported, a Google Books search, and sideways overflow at 320px.
+- The browser tests never call Google Books: the test answers in its place, so no API key is needed.
+- The progress bar test measures the bar against its card. With the v0.3.0 mistake put back on purpose, it fails.
+- `.github/workflows/test.yml` runs lint, the logic tests and the browser tests on every push to a branch other than `main`. `deploy.yml` runs the same workflow first on a push to `main`, and builds only if it passes.
+- Not covered: Safari and Firefox, a physical phone, the service worker (offline use, update reload, the cover cache), and the Spanish texts beyond a language switch.
+
 ### F-024 Phone back button
-Status: Planned
+Status: In progress. Built on `develop` for v0.5.0, not released yet.
 
 On Android, the back button or gesture leaves the app from any screen.
 
@@ -253,8 +275,14 @@ On Android, the back button or gesture leaves the app from any screen.
 - With the side panel or the book form open, back closes it.
 - On the book list with nothing open, back leaves the app, as now.
 
+How it works:
+- The completion banner (F-025) closes with back too.
+- Each open screen, panel or form has one browser history entry. Back removes the entry and closes it. Closing it on screen removes the entry as well, so entries never pile up.
+- The page address does not change.
+- The same applies to a browser's back button and to the iPhone's swipe-back gesture. Not tested on a physical phone.
+
 ### F-025 Book completion celebration
-Status: Planned
+Status: In progress. Built on `develop` for v0.5.0, not released yet.
 
 Finishing a book should feel rewarding. Today the only sign is the word "Terminado" and a green bar.
 
@@ -274,6 +302,14 @@ The celebration, played when the user confirms:
 Effect on other features:
 - "Finished" now means confirmed by the user, not only pages read equal to total pages. The "Terminado" label (F-001), the finished count in the header (F-001) and "books read" in Metrics (F-009) follow this.
 - A book at its last page but not yet confirmed does not count toward "books read".
+
+How it works:
+- A book at its last page and not yet confirmed shows "All pages read" in place of the pages left, and the "Complete book?" button below it.
+- The banner closes with its "Continue" button, a tap outside it, the Escape key or the back button (F-024).
+- "Days the book took" counts calendar days from the book's first reading log entry to the day it is confirmed, both included. A book started and finished on the same day took 1 day.
+- Finished colors: green in the Light, Dark and automatic themes; teal in Orange; dark gold in Blue and in Green. Each differs from its theme's progress color. The finished card is tinted with the same color.
+- The progress bar now animates when pages change, and the card of a book just confirmed grows briefly. Neither moves with "reduce motion" on.
+- The completion date is stored on the book and is part of a backup (F-021). It is not in the Excel file, so a finished book that is erased and then imported from Excel asks to be confirmed again.
 
 
 ## Paused
@@ -320,6 +356,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Built v0.5.0 on `develop`, not released yet: F-021 (export and backup), F-022 (no sample book), F-023 (automated tests), F-024 (back button) and F-025 (completion celebration). |
 | 2026-12-17 | Confirmed the last two F-025 assumptions. Work now goes to the `develop` branch; merging it into `main` releases. |
 | 2026-12-17 | Detailed F-025: a "Complete book?" button confirms completion before the celebration; confetti; a finished color per theme. |
 | 2026-12-17 | Confirmed the assumptions for F-021 and F-023. Added Excel export to F-021. Logged F-025 (book completion celebration) as planned. |

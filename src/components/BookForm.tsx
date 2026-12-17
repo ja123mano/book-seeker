@@ -64,6 +64,8 @@ export function BookForm({
       pagesRead: clamp(Math.round(Number(pagesRead) || 0), 0, total),
       updatedAt: new Date().toISOString(),
       ...(cover ? { cover } : {}),
+      // Kept only while the book stays at its last page (see completion.ts).
+      ...(book?.completedAt ? { completedAt: book.completedAt } : {}),
     })
   }
 

@@ -26,6 +26,9 @@ const es = {
   navProfile: 'Perfil',
   navMetrics: 'Métricas',
   navImport: 'Importar Excel',
+  navExport: 'Exportar Excel',
+  navBackup: 'Guardar copia de seguridad',
+  navRestore: 'Restaurar copia de seguridad',
   navTrash: (count: number) => `Papelera (${count})`,
   navSettings: 'Ajustes',
   navHelp: 'Ayuda',
@@ -33,6 +36,14 @@ const es = {
 
   edit: 'Editar',
   finished: 'Terminado',
+  allPagesRead: 'Todas las páginas leídas',
+  completeBook: '¿Completar libro?',
+  celebrationTitle: '¡Felicidades!',
+  celebrationText: 'Terminaste de leer',
+  celebrationClose: 'Continuar',
+  pagesLabel: (n: number): string => (n === 1 ? 'página' : 'páginas'),
+  daysLabel: (n: number): string => (n === 1 ? 'día' : 'días'),
+  booksReadLabel: (n: number): string => (n === 1 ? 'libro leído' : 'libros leídos'),
   pagesLeft: (n: number) => (n === 1 ? 'Falta 1 página' : `Faltan ${n} páginas`),
   currentPage: 'Página actual',
 
@@ -64,6 +75,17 @@ const es = {
   importConfirm: (total: number, summary: string) =>
     `El archivo tiene ${total} ${total === 1 ? 'libro' : 'libros'} (${summary}). ¿Importar?`,
   importDone: (summary: string) => `Importación lista: ${summary}.`,
+  exportEmpty: 'No hay libros para exportar.',
+  exportDone: (count: number) =>
+    `Excel creado con ${count} ${count === 1 ? 'libro' : 'libros'}. Búscalo en tus descargas.`,
+  exportFailed: 'No se pudo crear el archivo.',
+  backupSaved: 'Copia de seguridad creada. Búscala en tus descargas y guárdala fuera de este teléfono.',
+  restoreUnreadable: 'El archivo no es una copia de seguridad de Book Seeker.',
+  restoreContents: (books: number, inTrash: number, entries: number) =>
+    `${books} ${books === 1 ? 'libro' : 'libros'}, ${inTrash} en la papelera y ${entries} ${entries === 1 ? 'registro' : 'registros'} de lectura`,
+  restoreConfirm: (date: string, contents: string) =>
+    `La copia del ${date} tiene ${contents}. Restaurarla reemplaza todos los datos de este teléfono. ¿Continuar?`,
+  restoreDone: 'Copia de seguridad restaurada.',
 
   trashTitle: 'Papelera',
   trashEmpty: 'No hay libros eliminados.',
@@ -97,10 +119,10 @@ const es = {
       steps: [
         'Toca el botón + para agregar un libro. Escribe el título y toca "Buscar en Google Books" para llenar el autor, las páginas y la portada. También puedes escribir los datos a mano.',
         'Cuando leas, escribe tu página actual en la tarjeta del libro, o toca +1, +10 o +25.',
-        'La barra muestra tu avance. Al llegar a la última página, el libro queda como "Terminado".',
+        'La barra muestra tu avance. Al llegar a la última página, toca "¿Completar libro?" para marcarlo como terminado.',
         'Toca "Editar" para corregir los datos de un libro o eliminarlo.',
         'Un libro eliminado va a la papelera. Ábrela desde el menú para restaurarlo o borrarlo para siempre.',
-        'Para traer libros desde una hoja de cálculo, abre el menú y toca "Importar Excel". El archivo debe ser .xlsx.',
+        'Para traer libros desde una hoja de cálculo, abre el menú y toca "Importar Excel". El archivo debe ser .xlsx. "Exportar Excel" crea un archivo con tu lista de libros.',
         'Métricas muestra tus libros terminados, tus páginas leídas y una gráfica de páginas por día, semana, mes o año.',
         'En Ajustes puedes cambiar el idioma, el tema y el tamaño de letra.',
       ],
@@ -109,7 +131,9 @@ const es = {
       question: '¿Dónde se guardan mis datos?',
       steps: [
         'Solo en este teléfono, dentro del navegador. No hay cuenta ni servidor.',
-        'Si borras los datos del sitio en el navegador, o cambias de teléfono, los libros se pierden. Aún no hay copia de seguridad.',
+        'Si borras los datos del sitio en el navegador, o cambias de teléfono, los libros se pierden, a menos que tengas una copia de seguridad.',
+        'Para hacer una, abre el menú y toca "Guardar copia de seguridad". El archivo contiene tus libros, la papelera, el registro de lectura, tu perfil y tus ajustes. Guárdalo fuera del teléfono.',
+        'Para recuperarla, abre el menú y toca "Restaurar copia de seguridad". Restaurar reemplaza todos los datos del teléfono con los del archivo.',
       ],
     },
     {
@@ -201,6 +225,9 @@ const en: Dictionary = {
   navProfile: 'Profile',
   navMetrics: 'Metrics',
   navImport: 'Import Excel',
+  navExport: 'Export Excel',
+  navBackup: 'Save backup',
+  navRestore: 'Restore backup',
   navTrash: (count) => `Trash (${count})`,
   navSettings: 'Settings',
   navHelp: 'Help',
@@ -208,6 +235,14 @@ const en: Dictionary = {
 
   edit: 'Edit',
   finished: 'Finished',
+  allPagesRead: 'All pages read',
+  completeBook: 'Complete book?',
+  celebrationTitle: 'Congratulations!',
+  celebrationText: 'You finished reading',
+  celebrationClose: 'Continue',
+  pagesLabel: (n) => (n === 1 ? 'page' : 'pages'),
+  daysLabel: (n) => (n === 1 ? 'day' : 'days'),
+  booksReadLabel: (n) => (n === 1 ? 'book read' : 'books read'),
   pagesLeft: (n) => (n === 1 ? '1 page left' : `${n} pages left`),
   currentPage: 'Current page',
 
@@ -238,6 +273,17 @@ const en: Dictionary = {
   importConfirm: (total, summary) =>
     `The file has ${total} ${total === 1 ? 'book' : 'books'} (${summary}). Import?`,
   importDone: (summary) => `Import done: ${summary}.`,
+  exportEmpty: 'There are no books to export.',
+  exportDone: (count) =>
+    `Excel file created with ${count} ${count === 1 ? 'book' : 'books'}. Look for it in your downloads.`,
+  exportFailed: 'Could not create the file.',
+  backupSaved: 'Backup created. Look for it in your downloads and keep a copy off this phone.',
+  restoreUnreadable: 'The file is not a Book Seeker backup.',
+  restoreContents: (books, inTrash, entries) =>
+    `${books} ${books === 1 ? 'book' : 'books'}, ${inTrash} in the trash and ${entries} reading log ${entries === 1 ? 'entry' : 'entries'}`,
+  restoreConfirm: (date, contents) =>
+    `The backup from ${date} has ${contents}. Restoring it replaces all the data on this phone. Continue?`,
+  restoreDone: 'Backup restored.',
 
   trashTitle: 'Trash',
   trashEmpty: 'No deleted books.',
@@ -271,10 +317,10 @@ const en: Dictionary = {
       steps: [
         'Tap the + button to add a book. Enter the title and tap "Search Google Books" to fill in the author, the pages and the cover. You can also type the details yourself.',
         'When you read, type your current page on the book card, or tap +1, +10 or +25.',
-        'The bar shows your progress. At the last page, the book is marked "Finished".',
+        'The bar shows your progress. At the last page, tap "Complete book?" to mark the book as finished.',
         'Tap "Edit" to correct a book\'s details or delete it.',
         'A deleted book goes to the trash. Open it from the menu to restore the book or erase it for good.',
-        'To bring books in from a spreadsheet, open the menu and tap "Import Excel". The file must be .xlsx.',
+        'To bring books in from a spreadsheet, open the menu and tap "Import Excel". The file must be .xlsx. "Export Excel" creates a file with your book list.',
         'Metrics shows your finished books, your pages read and a chart of pages per day, week, month or year.',
         'In Settings you can change the language, the theme and the font size.',
       ],
@@ -283,7 +329,9 @@ const en: Dictionary = {
       question: 'Where is my data stored?',
       steps: [
         'Only on this phone, inside the browser. There is no account and no server.',
-        'If you clear the site data in the browser, or change phones, the books are lost. There is no backup yet.',
+        'If you clear the site data in the browser, or change phones, the books are lost unless you have a backup.',
+        'To make one, open the menu and tap "Save backup". The file holds your books, the trash, the reading log, your profile and your settings. Keep it somewhere other than the phone.',
+        'To get it back, open the menu and tap "Restore backup". Restoring replaces all the data on the phone with the file\'s data.',
       ],
     },
     {
