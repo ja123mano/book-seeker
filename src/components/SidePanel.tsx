@@ -3,7 +3,16 @@ import { useI18n } from '../i18n'
 
 export type PanelItem = { label: string; onSelect: () => void }
 
-export function SidePanel({ items, onClose }: { items: PanelItem[]; onClose: () => void }) {
+export function SidePanel({
+  items,
+  userName,
+  onClose,
+}: {
+  items: PanelItem[]
+  /** The profile's name; shown under the app name when set. */
+  userName: string
+  onClose: () => void
+}) {
   const { t } = useI18n()
 
   useEffect(() => {
@@ -24,7 +33,10 @@ export function SidePanel({ items, onClose }: { items: PanelItem[]; onClose: () 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="panel-head">
-          <strong>Book Seeker</strong>
+          <div>
+            <strong>Book Seeker</strong>
+            {userName && <p className="author">{userName}</p>}
+          </div>
           <button className="icon" onClick={onClose} aria-label={t.close}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />

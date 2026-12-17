@@ -491,3 +491,221 @@ details ol {
 .about p {
   margin: 0;
 }
+
+/* Profile */
+
+.field {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.group-label {
+  margin: 12px 0 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+legend + .group-label {
+  margin-top: 0;
+}
+
+.authors {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.authors li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* Metrics */
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tile {
+  display: grid;
+  gap: 2px;
+}
+
+.tile span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.tile strong {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+/*
+ * Column chart. One series, so one color: --chart. Text stays in the text
+ * colors. Gridlines are solid hairlines in the line color.
+ */
+:root {
+  --chart: light-dark(#b4532a, #d97f4f);
+}
+
+:root[data-theme='orange'],
+:root[data-theme='blue'],
+:root[data-theme='green'] {
+  --chart: var(--accent);
+}
+
+.chart {
+  /* Room for the y-axis labels on the left and the tooltip above. */
+  margin: 3.75rem 4px 0 2.75rem;
+}
+
+.plot {
+  position: relative;
+  height: 10rem;
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+
+.gridline span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.6em;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* The whole column is the hit target, not only the painted bar. */
+.col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.col.active {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.bar {
+  position: absolute;
+  left: 50%;
+  /* Capped at 24px; the 2px taken off keeps a gap between neighbors. */
+  width: min(24px, calc(100% - 2px));
+  transform: translateX(-50%);
+  background: var(--chart);
+  /* Rounded at the data end, square at the baseline. */
+  border-radius: 4px 4px 0 0;
+}
+
+.bar.negative {
+  background: var(--muted);
+  border-radius: 0 0 4px 4px;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  display: grid;
+  padding: 6px 10px;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: 8px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tip.start {
+  transform: translateX(-12px);
+}
+
+.tip.end {
+  transform: translateX(calc(-100% + 12px));
+}
+
+.tip strong {
+  font-size: 0.9rem;
+}
+
+.xaxis {
+  display: flex;
+  margin-top: 6px;
+  min-height: 1rem;
+}
+
+.xaxis span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.table-view {
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.table-view summary {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.table-view table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-view th,
+.table-view td {
+  padding: 6px 0;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+}
+
+.table-view thead th {
+  font-weight: 600;
+}
+
+.table-view td,
+.table-view th[scope='col']:last-child {
+  text-align: right;
+}
+
+.card > .empty {
+  margin: 20px 0 8px;
+}

@@ -29,7 +29,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.2.1 is live. See F-016 for the version scheme.
+- **Version:** v0.3.0 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
 
 ## Shipped
@@ -82,7 +82,7 @@ A hamburger button opens a side panel. The panel lists these sections, each spec
 
 "Importar Excel" (F-005) and "Papelera" (F-004) move from the header into this panel. Trash, Settings, Help and About each open as a full screen with a back button.
 
-Profile and Metrics get their panel entries when F-008 and F-009 are built.
+Profile and Metrics are the first two entries of the panel (since v0.3.0).
 
 ### F-010 Reading log
 Status: Shipped in v0.2.0. Needed by F-009; not in the original request.
@@ -134,15 +134,15 @@ Version scheme: semantic versioning, `vMAJOR.MINOR.PATCH`.
 - `v1.0.0` is released only when the owner says so.
 - The version lives in `package.json`; the About page reads it from there. The first release, before versions were shown, counts as `v0.1.0`.
 
-## Planned
-
 ### F-008 Profile
-Status: Planned
+Status: Shipped in v0.3.0
 
 - User name or nickname.
 - Favorite book genres, at most 3, picked from the fixed list below.
 - Favorite book authors, at most 5, typed freely.
 - The email field is paused; see F-019.
+- Every edit is saved at once; there is no save button. The profile is stored on the device.
+- The name is shown in the side panel, under the app name.
 
 Genre list (24). It collects the genres that popular-genre guides name most often; it can grow.
 
@@ -166,11 +166,25 @@ Genre list (24). It collects the genres that popular-genre guides name most ofte
 Genre names are translated with the rest of the interface (F-012).
 
 ### F-009 Metrics
-Status: Planned
+Status: Shipped in v0.3.0
 
 - Total books read. Only finished books count: pages read equal total pages.
 - Total pages read.
-- Charts of pages read per day, week, month and year, plus an all-time ("max") view (depends on F-010).
+- A chart of pages read, built from the reading log (F-010), with a period picker:
+
+  | Period | Shows | One bar per |
+  | --- | --- | --- |
+  | Day | Today | Hour |
+  | Week | The last 7 days | Day |
+  | Month | The last 30 days | Day |
+  | Year | The last 12 months | Month |
+  | Max | From the first log entry to now | Month, or year once the log spans 24 months |
+
+- The chart shows the period's total above it. Hovering, focusing or tapping a bar shows its value. A "view as table" option lists the same numbers.
+- A day or month where more pages were removed than added shows a gray bar below zero.
+- The two totals count the books in the list, not the trash. The chart counts every log entry, including those of books since erased, so the two can differ.
+
+## Planned
 
 ### F-017 Book covers from Google Books
 Status: Planned
@@ -231,6 +245,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Released v0.3.0: F-008 (profile) and F-009 (metrics). |
 | 2026-12-17 | Released v0.2.1: the app reloads itself when a new version is installed (F-006). Fixes the old version showing after a release, which hid the new side panel button. |
 | 2026-12-17 | Released v0.2.0: F-007 (side panel), F-010 (reading log), F-012 (language), F-013 (theme), F-014 (font size), F-015 (help) and F-016 (about). |
 | 2026-12-17 | Confirmed the assumptions for F-010, F-013 and F-014 and wrote them in as decisions. Logged the sample-book gap. |

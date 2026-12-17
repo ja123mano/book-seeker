@@ -2,25 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 import { BookCard } from './components/BookCard'
 import { BookForm } from './components/BookForm'
 import { AboutPage, HelpPage } from './components/InfoPages'
+import { MetricsPage } from './components/MetricsPage'
+import { ProfilePage } from './components/ProfilePage'
 import { SettingsPage } from './components/SettingsPage'
 import { SidePanel } from './components/SidePanel'
 import { TrashPage } from './components/TrashPage'
 import { detectLang, dictionaries, I18nContext } from './i18n'
 import { mergeImport, parseExcel } from './importExcel'
+import { loadProfile, saveProfile, type Profile } from './profile'
 import { applySettings, loadSettings, saveSettings, syncThemeColor, type Settings } from './settings'
 import { diffLog, initialLog, localStore, type Book, type LogEntry } from './storage'
 import { clamp } from './util'
 
 const store = localStore
 
-type View = 'home' | 'trash' | 'settings' | 'help' | 'about'
+type View = 'home' | 'profile' | 'metrics' | 'trash' | 'settings' | 'help' | 'about'
 
 export default function App() {
   // Every stored book, including the ones in the trash.
   const [all, setAll] = useState<Book[] | null>(null)
-  // The reading log is written on every change but not shown yet, so it stays out of state.
-  const logRef = useRef<LogEntry[]>([])
+  // Every change to pages read, with its date. The metrics charts read it.
+  const [log, setLog] = useState<LogEntry[]>([])
   const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [profile, setProfile] = useState<Profile>(loadProfile)
   const [view, setView] = useState<View>('home')
   const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Book | 'new' | null>(null)
@@ -31,10 +35,11 @@ export default function App() {
   const t = dictionaries[lang]
 
   useEffect(() => {
-    Promise.all([store.load(), store.loadLog()]).then(([books, log]) => {
+    Promise.all([store.load(), store.loadLog()]).then(([books, saved]) => {
       // First run with logging: give the books already stored their starting entries.
-      logRef.current = log ?? initialLog(books)
-      if (log === null) void store.saveLog(logRef.current)
+      const loaded = saved ?? initialLog(books)
+      if (saved === null) void store.saveLog(loaded)
+      setLog(loaded)
       setAll(books)
     })
   }, [])
@@ -55,8 +60,9 @@ export default function App() {
   const commit = (next: Book[]) => {
     const entries = diffLog(all, next)
     if (entries.length > 0) {
-      logRef.current = [...logRef.current, ...entries]
-      void store.saveLog(logRef.current)
+      const nextLog = [...log, ...entries]
+      setLog(nextLog)
+      void store.saveLog(nextLog)
     }
     setAll(next)
     void store.save(next)
@@ -65,6 +71,11 @@ export default function App() {
   const changeSettings = (next: Settings) => {
     setSettings(next)
     saveSettings(next)
+  }
+
+  const changeProfile = (next: Profile) => {
+    setProfile(next)
+    saveProfile(next)
   }
 
   const books = all.filter((b) => !b.deletedAt)
@@ -132,6 +143,10 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={{ lang, t }}>
+      {view === 'profile' && (
+        <ProfilePage profile={profile} onChange={changeProfile} onBack={goHome} />
+      )}
+      {view === 'metrics' && <MetricsPage books={books} log={log} onBack={goHome} />}
       {view === 'trash' && (
         <TrashPage trash={trash} onRestore={restore} onPurge={purge} onBack={goHome} />
       )}
@@ -202,7 +217,10 @@ export default function App() {
       {panelOpen && (
         <SidePanel
           onClose={() => setPanelOpen(false)}
+          userName={profile.name.trim()}
           items={[
+            { label: t.navProfile, onSelect: () => setView('profile') },
+            { label: t.navMetrics, onSelect: () => setView('metrics') },
             { label: t.navImport, onSelect: () => fileRef.current?.click() },
             { label: t.navTrash(trash.length), onSelect: () => setView('trash') },
             { label: t.navSettings, onSelect: () => setView('settings') },
