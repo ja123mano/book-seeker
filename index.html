@@ -9,6 +9,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Libros" />
     <title>Book Seeker</title>
+    <script>
+      // Apply the saved theme and font size before first paint, so the page does
+      // not flash the default look. Same storage key as src/settings.ts.
+      try {
+        var s = JSON.parse(localStorage.getItem('book-seeker:settings:v1') || '{}')
+        if (s.theme) document.documentElement.dataset.theme = s.theme
+        if (s.fontSize) document.documentElement.dataset.font = s.fontSize
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

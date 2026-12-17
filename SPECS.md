@@ -28,7 +28,8 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
-- **Language:** the interface is in Spanish today (see F-012).
+- **Language:** English and Spanish (F-012).
+- **Version:** v0.2.0 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
 
 ## Shipped
@@ -73,14 +74,66 @@ Status: Shipped
 - Installs to the phone's home screen and works without a connection.
 - Follows the phone's light or dark setting.
 
-## Planned
-
 ### F-007 Side panel menu
-Status: Planned
+Status: Shipped in v0.2.0
 
 A hamburger button opens a side panel. The panel lists these sections, each specified below: Profile (F-008), Metrics (F-009), Settings (F-012 to F-014), Help (F-015) and About (F-016).
 
-"Importar Excel" (F-005) and "Papelera" (F-004) move from the header into this panel.
+"Importar Excel" (F-005) and "Papelera" (F-004) move from the header into this panel. Trash, Settings, Help and About each open as a full screen with a back button.
+
+Profile and Metrics get their panel entries when F-008 and F-009 are built.
+
+### F-010 Reading log
+Status: Shipped in v0.2.0. Needed by F-009; not in the original request.
+
+The app stores only each book's current page, not when pages were read. Charts of pages per day need a dated record of every progress update.
+
+- Every change to a book's pages read is logged with its date and the number of pages added or removed.
+- A day's total is the sum of that day's changes. Pages removed on a day subtract from that day.
+- Pages count on the day they are entered in the app, whatever day they were actually read. This includes pages that arrive through Excel import and the pages read typed in when a book is added.
+- Pages already stored when this ships have no log entries, so each book's pages are placed on the date the book was last updated.
+- A book's log entries stay when the book is moved to the trash or erased, so past days' totals do not change.
+
+### F-012 Language setting
+Status: Shipped in v0.2.0
+
+- The user picks the interface language in Settings.
+- Languages: English and Spanish.
+- The default is the phone's language. A phone set to any other language gets English.
+
+### F-013 Theme setting
+Status: Shipped in v0.2.0
+
+- The user picks the theme in Settings.
+- Themes: Light, Dark, Orange, Blue and Green. More themes will be decided later.
+- Light and Dark keep the original look. Orange, Blue and Green are light themes with a tinted palette; their colors are a first pass.
+- The default is "Automatic": Light or Dark, matching the phone's setting. The user can go back to it after picking a theme.
+
+### F-014 Font size setting
+Status: Shipped in v0.2.0
+
+- The user picks the text size in Settings, in fixed steps.
+- Three steps: small, medium and large. Medium is the default.
+
+### F-015 Help
+Status: Shipped in v0.2.0
+
+- An FAQ page.
+- Its first entry is "How to use the app": a short tutorial.
+
+### F-016 About
+Status: Shipped in v0.2.0
+
+- App version, shown as for example `v0.1.0`.
+- Feedback and support links are paused; see F-020.
+
+Version scheme: semantic versioning, `vMAJOR.MINOR.PATCH`.
+- A release that adds features raises the middle number: `v0.1.0`, `v0.2.0`, `v0.3.0`, …
+- A release that only fixes bugs raises the last number: `v0.1.1`.
+- `v1.0.0` is released only when the owner says so.
+- The version lives in `package.json`; the About page reads it from there. The first release, before versions were shown, counts as `v0.1.0`.
+
+## Planned
 
 ### F-008 Profile
 Status: Planned
@@ -117,55 +170,6 @@ Status: Planned
 - Total books read. Only finished books count: pages read equal total pages.
 - Total pages read.
 - Charts of pages read per day, week, month and year, plus an all-time ("max") view (depends on F-010).
-
-### F-010 Reading log
-Status: Planned. Needed by F-009; not in the original request.
-
-The app stores only each book's current page, not when pages were read. Charts of pages per day need a dated record of every progress update.
-
-- Every change to a book's pages read is logged with its date and the number of pages added or removed.
-- A day's total is the sum of that day's changes. Pages removed on a day subtract from that day.
-- Pages count on the day they are entered in the app, whatever day they were actually read. This includes pages that arrive through Excel import and the pages read typed in when a book is added.
-- Pages already stored when this ships have no log entries, so each book's pages are placed on the date the book was last updated.
-- A book's log entries stay when the book is moved to the trash or erased, so past days' totals do not change.
-
-### F-012 Language setting
-Status: Planned
-
-- The user picks the interface language in Settings.
-- Languages: English and Spanish.
-- The default is the phone's language. A phone set to any other language gets English.
-
-### F-013 Theme setting
-Status: Planned
-
-- The user picks the theme in Settings.
-- Themes: Light, Dark, Orange, Blue and Green. More themes will be decided later.
-- The default is "Automatic": Light or Dark, matching the phone's setting. The user can go back to it after picking a theme.
-
-### F-014 Font size setting
-Status: Planned
-
-- The user picks the text size in Settings, in fixed steps.
-- Three steps: small, medium and large. Medium is the default.
-
-### F-015 Help
-Status: Planned
-
-- An FAQ page.
-- Its first entry is "How to use the app": a short tutorial.
-
-### F-016 About
-Status: Planned
-
-- App version, shown as for example `v0.1.0`.
-- Feedback and support links are paused; see F-020.
-
-Version scheme: semantic versioning, `vMAJOR.MINOR.PATCH`.
-- A release that adds features raises the middle number: `v0.1.0`, `v0.2.0`, `v0.3.0`, …
-- A release that only fixes bugs raises the last number: `v0.1.1`.
-- `v1.0.0` is released only when the owner says so.
-- The app shipped today is `v0.1.0`. `package.json` still says `0.0.0` until this feature wires the version in.
 
 ### F-017 Book covers from Google Books
 Status: Planned
@@ -226,6 +230,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Released v0.2.0: F-007 (side panel), F-010 (reading log), F-012 (language), F-013 (theme), F-014 (font size), F-015 (help) and F-016 (about). |
 | 2026-12-17 | Confirmed the assumptions for F-010, F-013 and F-014 and wrote them in as decisions. Logged the sample-book gap. |
 | 2026-12-17 | Confirmed semantic versioning (F-016). Decided to use a Google Books API key, kept out of the repo (F-017). |
 | 2026-12-17 | Answered more open questions. Import and trash move into the side panel (F-007). Fixed genre list, authors typed (F-008). Books read counts finished books (F-009). Reading log records dated additions and removals (F-010). Default language from the phone (F-012). Five themes (F-013). Font size in steps (F-014). FAQ starts with a tutorial (F-015). Version scheme set, current app is v0.1 (F-016). Covers saved for offline use (F-017). |

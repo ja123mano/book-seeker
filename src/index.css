@@ -1,29 +1,69 @@
+/*
+ * Themes. Each color is a light-dark() pair, so the "automatic" theme follows
+ * the phone through color-scheme. The Light and Dark themes pin color-scheme;
+ * the colored themes replace the palette. The theme and font size are set as
+ * data attributes on <html> (see settings.ts and the script in index.html).
+ */
 :root {
-  --bg: #faf7f2;
-  --card: #ffffff;
-  --ink: #1f1b16;
-  --muted: #6f665c;
-  --line: #e6dfd5;
-  --accent: #b4532a;
-  --accent-ink: #ffffff;
-  --done: #3f7d4e;
-  --danger: #b3261e;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
+  --bg: light-dark(#faf7f2, #17140f);
+  --card: light-dark(#ffffff, #221e18);
+  --ink: light-dark(#1f1b16, #f3ede4);
+  --muted: light-dark(#6f665c, #a89e92);
+  --line: light-dark(#e6dfd5, #38322a);
+  --accent: light-dark(#b4532a, #e08a5b);
+  --accent-ink: light-dark(#ffffff, #1b140e);
+  --done: light-dark(#3f7d4e, #7fc291);
+  --danger: light-dark(#b3261e, #f2877f);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17140f;
-    --card: #221e18;
-    --ink: #f3ede4;
-    --muted: #a89e92;
-    --line: #38322a;
-    --accent: #e08a5b;
-    --accent-ink: #1b140e;
-    --done: #7fc291;
-    --danger: #f2877f;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='orange'] {
+  color-scheme: light;
+  --bg: #fff1e0;
+  --card: #fffaf4;
+  --ink: #2b1a0c;
+  --muted: #7a5f48;
+  --line: #f1d6b8;
+  --accent: #c2570c;
+}
+
+:root[data-theme='blue'] {
+  color-scheme: light;
+  --bg: #eaf2fd;
+  --card: #ffffff;
+  --ink: #0f1f38;
+  --muted: #52627c;
+  --line: #cfdef4;
+  --accent: #1f5fc4;
+}
+
+:root[data-theme='green'] {
+  color-scheme: light;
+  --bg: #eaf5ec;
+  --card: #ffffff;
+  --ink: #10261a;
+  --muted: #52695a;
+  --line: #cde4d3;
+  --accent: #2a7a47;
+  --done: #2a7a47;
+}
+
+/* Sizes below are in rem, so these three steps scale all text. */
+:root[data-font='small'] {
+  font-size: 87.5%;
+}
+
+:root[data-font='large'] {
+  font-size: 118.75%;
 }
 
 * {
@@ -53,23 +93,30 @@ h2 {
   font-size: 1.1rem;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Pull the icon button's padding into the margin so its glyph lines up with the text. */
+  margin-left: -10px;
+}
+
 .summary,
 .author,
-.empty {
+.empty,
+.hint {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
+.summary {
+  margin-top: 8px;
+}
+
 .empty {
   margin-top: 32px;
   text-align: center;
-}
-
-.tools {
-  display: flex;
-  gap: 20px;
-  margin-top: 6px;
 }
 
 .notice {
@@ -81,29 +128,8 @@ h2 {
   border-radius: 10px;
 }
 
+.books,
 .trash {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-  max-height: 50vh;
-  overflow-y: auto;
-}
-
-.trash li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.trash .danger {
-  margin-right: 0;
-  padding: 0 8px;
-}
-
-.books {
   list-style: none;
   margin: 20px 0 0;
   padding: 0;
@@ -165,6 +191,7 @@ h2 {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 14px;
 }
@@ -181,8 +208,8 @@ input {
   min-height: 44px;
   padding: 8px 12px;
   font: inherit;
-  /* 16px stops iOS from zooming the page on focus */
-  font-size: 16px;
+  /* At least 16px, or iOS zooms the page when the field gets focus. */
+  font-size: max(16px, 1rem);
   color: var(--ink);
   background: var(--bg);
   border: 1px solid var(--line);
@@ -190,7 +217,8 @@ input {
 }
 
 input:focus-visible,
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -205,7 +233,7 @@ button:focus-visible {
 }
 
 .page-input input {
-  width: 88px;
+  width: 5.5rem;
 }
 
 button {
@@ -236,6 +264,25 @@ button:disabled {
   border: 0;
   color: var(--accent);
   font-size: 0.9rem;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
+  border: 0;
+}
+
+.icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .primary {
@@ -303,4 +350,144 @@ button:disabled {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* Side panel */
+
+.overlay.side {
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.panel {
+  width: min(82vw, 300px);
+  padding: calc(env(safe-area-inset-top) + 12px) 8px calc(env(safe-area-inset-bottom) + 12px);
+  background: var(--card);
+  overflow-y: auto;
+  animation: slide-in 0.2s ease;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+  .bar-fill {
+    transition: none;
+  }
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 12px;
+  font-size: 1.1rem;
+}
+
+.panel ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.panel li button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  text-align: left;
+  font-weight: 500;
+  border: 0;
+}
+
+.panel li button:active {
+  background: var(--bg);
+}
+
+/* Pages opened from the side panel */
+
+.page-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.page-body .trash,
+.page-body .empty {
+  margin-top: 0;
+}
+
+.trash li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.trash .danger {
+  margin-right: 0;
+  padding: 0 8px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choices button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hint {
+  margin-top: -8px;
+}
+
+details summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details ol {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.about {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.about img {
+  border-radius: 16px;
+}
+
+.about p {
+  margin: 0;
 }
