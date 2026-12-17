@@ -29,7 +29,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.2.0 is live. See F-016 for the version scheme.
+- **Version:** v0.2.1 is live. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` deploys.
 
 ## Shipped
@@ -72,6 +72,7 @@ Status: Shipped
 Status: Shipped
 
 - Installs to the phone's home screen and works without a connection.
+- After a release, an open app reloads itself once the new version is installed (since v0.2.1). Before that, the old version stayed on screen until the next visit.
 - Follows the phone's light or dark setting.
 
 ### F-007 Side panel menu
@@ -230,6 +231,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Released v0.2.1: the app reloads itself when a new version is installed (F-006). Fixes the old version showing after a release, which hid the new side panel button. |
 | 2026-12-17 | Released v0.2.0: F-007 (side panel), F-010 (reading log), F-012 (language), F-013 (theme), F-014 (font size), F-015 (help) and F-016 (about). |
 | 2026-12-17 | Confirmed the assumptions for F-010, F-013 and F-014 and wrote them in as decisions. Logged the sample-book gap. |
 | 2026-12-17 | Confirmed semantic versioning (F-016). Decided to use a Google Books API key, kept out of the repo (F-017). |
