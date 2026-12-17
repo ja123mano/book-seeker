@@ -209,7 +209,74 @@ API key:
 
 ## Planned
 
-Nothing is planned right now. New requests go here.
+### F-021 Export and backup
+Status: Planned
+
+The app has no way to get data out. Clearing the browser's site data, or losing the phone, loses everything.
+
+Backup:
+- The user saves a backup file from the side panel. It is one JSON file holding the books (including the trash), the reading log, the profile and the settings.
+- The user restores from a backup file. The app shows what the file contains and asks before applying it.
+- Restoring replaces the data on the device with the file's data.
+- Covers come back with the books: a book stores its cover's web address, and the image loads again when online.
+
+Excel export:
+- The user exports the book list as an `.xlsx` file from the side panel.
+- The file has the columns the import (F-005) reads: title, author, total pages and pages read. Exporting and importing the same file changes nothing.
+- It holds the books in the list only. The trash, the reading log, the profile and the settings are in the backup file, not here.
+
+### F-022 Remove the sample book
+Status: Planned
+
+A new install starts with one sample book, the owner's "Personas Desconocidas". It must go before other people use the app.
+
+- A new install starts with an empty list and the "no books yet" message.
+- No existing device loses a book. The sample is only stored once the list is first changed, so a device still showing the unsaved sample has it saved as a normal book when this ships.
+
+### F-023 Automated tests
+Status: Planned
+
+Nothing checks the existing screens when new ones are added. In v0.3.0 a new style shrank the book card's progress bar and the mistake reached the live app.
+
+- Logic tests: the reading log, the chart periods and axis, the Excel import and merge, and the Google Books result mapping.
+- Browser tests of the main flows, in a real browser so layout is checked too: the book list and its progress bar, adding a book, updating progress, trash and restore, settings, the metrics chart.
+- The tests run on every push. A failing test stops the deploy, so a broken build cannot go live.
+- Tools: Vitest for the logic tests and Playwright for the browser tests, both as development-only dependencies.
+
+### F-024 Phone back button
+Status: Planned
+
+On Android, the back button or gesture leaves the app from any screen.
+
+- From Profile, Metrics, Trash, Settings, Help or About, back returns to the book list.
+- With the side panel or the book form open, back closes it.
+- On the book list with nothing open, back leaves the app, as now.
+
+### F-025 Book completion celebration
+Status: Planned
+
+Finishing a book should feel rewarding. Today the only sign is the word "Terminado" and a green bar.
+
+Confirming completion:
+- When a book's pages read reach its total, the card shows a "Complete book?" button. Nothing else happens yet, so pages added by mistake can be corrected without a celebration.
+- The book becomes finished only when the user taps that button. The app records the completion date.
+- If the pages read later drop below the total, the book is unfinished again and its completion is removed. Reaching the total again shows the button again.
+- Books already at their last page when this ships count as finished, with no button and no celebration.
+- Books that arrive at their last page through an import or a restore show the button like any other; they do not celebrate on their own.
+
+The celebration, played when the user confirms:
+- A completion banner congratulates the user. It shows the book's title, its page count, how many days the book took (from the reading log) and the new total of books read.
+- A short confetti burst plays over the screen.
+- The book's progress bar and card change to a "finished" color. Each theme (F-013) has its own finished color, so it matches the theme in use.
+- With the phone's "reduce motion" setting on, the banner and the color change still show but the confetti does not play.
+
+Effect on other features:
+- "Finished" now means confirmed by the user, not only pages read equal to total pages. The "Terminado" label (F-001), the finished count in the header (F-001) and "books read" in Metrics (F-009) follow this.
+
+Open questions:
+- Banner content. Assumed: all three extras (page count, days taken, new total of books read). Any of them can be cut.
+- Does a book at its last page, but not yet confirmed, count toward "books read"? Assumed: no.
+
 
 ## Paused
 
@@ -247,8 +314,7 @@ Two-way sync between the app and the "Libros leídos" Google Sheet through an Ap
 
 These are limits of the shipped app that no planned feature covers yet.
 
-- There is no export or backup. Clearing the browser's site data, or losing the phone, loses all books.
-- A new install starts with one sample book, the owner's ("Personas Desconocidas"). It should be removed before other people use the app.
+None right now. The two earlier gaps are now planned: no export or backup (F-021) and the sample book (F-022).
 
 ## Change log
 
@@ -256,6 +322,9 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | Detailed F-025: a "Complete book?" button confirms completion before the celebration; confetti; a finished color per theme. |
+| 2026-12-17 | Confirmed the assumptions for F-021 and F-023. Added Excel export to F-021. Logged F-025 (book completion celebration) as planned. |
+| 2026-12-17 | Logged F-021 (export and backup), F-022 (remove the sample book), F-023 (automated tests) and F-024 (phone back button) as planned. The first two were known gaps. |
 | 2026-12-17 | Released v0.4.0: F-017 (Google Books search and covers). |
 | 2026-12-17 | Released v0.3.1: fixes the book card's progress bar, which v0.3.0 shrank to 24px wide (F-001). |
 | 2026-12-17 | Released v0.3.0: F-008 (profile) and F-009 (metrics). |
