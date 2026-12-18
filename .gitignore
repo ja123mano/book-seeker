@@ -16,6 +16,9 @@ dist-ssr
 test-results
 playwright-report
 
+# Files written by `npm run dummy-data`
+dummy-data
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

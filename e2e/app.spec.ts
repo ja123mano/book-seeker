@@ -1,35 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
-
-interface NewBook {
-  title: string
-  author?: string
-  total: number
-  read?: number
-}
-
-async function addBook(page: Page, { title, author = '', total, read = 0 }: NewBook) {
-  await page.getByRole('button', { name: 'Add book' }).click()
-  await page.getByLabel('Title', { exact: true }).fill(title)
-  await page.getByLabel('Author', { exact: true }).fill(author)
-  await page.getByLabel('Total pages').fill(String(total))
-  await page.getByLabel('Pages read').fill(String(read))
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.locator('.sheet')).toBeHidden()
-}
-
-const card = (page: Page, title: string) => page.locator('.books .card').filter({ hasText: title })
-
-async function openMenu(page: Page, item: string | RegExp) {
-  await page.getByRole('button', { name: 'Open menu' }).click()
-  await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: item }).click()
-}
-
-const setPage = async (page: Page, title: string, value: number) => {
-  const input = card(page, title).getByLabel('Current page')
-  await input.fill(String(value))
-  await input.press('Enter')
-}
+import { expect, test } from '@playwright/test'
+import { addBook, card, openMenu, setPage } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')

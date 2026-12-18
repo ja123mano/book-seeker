@@ -204,7 +204,8 @@ export default function App() {
     changeSettings(backup.settings)
     changeProfile(backup.profile)
     setView('home')
-    setNotice(t.restoreDone)
+    // In the language the backup just brought, not the one it replaced.
+    setNotice(dictionaries[backup.settings.language ?? detectLang()].restoreDone)
   }
 
   const importFile = async (file: File) => {
