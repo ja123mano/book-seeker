@@ -197,6 +197,16 @@ test('metrics show the totals and a chart of the pages read', async ({ page }) =
   expect(bar.width).toBeGreaterThan(4)
   expect(bar.width).toBeLessThanOrEqual(24)
 
+  // Axis numbers read left to right, on one line each. A page-wide wrapping
+  // rule once broke them into one digit per line.
+  const axis = page.locator('.gridline span')
+  await expect(axis).toHaveText(['0', '50', '100'])
+  for (const label of await axis.all()) {
+    const box = (await label.boundingBox())!
+    expect(box.height).toBeLessThan(18)
+  }
+  expect((await axis.last().boundingBox())!.width).toBeGreaterThan(14)
+
   await page.getByRole('button', { name: 'Month' }).click()
   await expect(columns).toHaveCount(30)
   await page.getByText('View as table').click()

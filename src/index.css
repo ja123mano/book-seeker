@@ -82,7 +82,24 @@ body {
   color: var(--ink);
   /* Replaced by the pressed state on buttons, below. */
   -webkit-tap-highlight-color: transparent;
-  /* A title or name typed as one long word wraps instead of widening the page. */
+  /*
+   * A long word wraps instead of spilling out of its box. `break-word`, not
+   * `anywhere`: `anywhere` also lets a box shrink to one character wide, which
+   * broke the chart's axis labels into a digit per line when set page-wide.
+   */
+  overflow-wrap: break-word;
+}
+
+/*
+ * Text the user typed: titles, authors and names. Here a box must be allowed
+ * to shrink below its longest word, or one long word widens the whole page.
+ */
+.card-title,
+.trash li > div:first-child,
+.authors li > span,
+.results span:last-child,
+.panel-head,
+.notice {
   overflow-wrap: anywhere;
 }
 
@@ -688,6 +705,8 @@ legend + .group-label {
   line-height: 1.2;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  /* The label sits in the margin, where it has no width of its own to fill. */
+  white-space: nowrap;
 }
 
 .cols {

@@ -359,6 +359,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | Fixed on `develop`, before release: the metrics chart's axis numbers were broken into one digit per line by the audit's long-word wrapping rule (F-009). The rule now applies only to text the user types. A browser test checks the axis labels. |
 | 2026-12-18 | Audited the interface against the Vercel Web Interface Guidelines and fixed, on `develop` for v0.5.0: the book form asks before closing with unsaved changes and is a dialog that closes with Escape (F-003); the percentage follows the language (F-001); buttons no longer zoom the page on quick taps and show a pressed state; the page behind an open form, panel or banner does not scroll; long unbroken words wrap. Not changed, by choice: sentence case stays, and the open screen stays out of the page address (F-024). |
 | 2026-12-17 | Built v0.5.0 on `develop`, not released yet: F-021 (export and backup), F-022 (no sample book), F-023 (automated tests), F-024 (back button) and F-025 (completion celebration). |
 | 2026-12-17 | Confirmed the last two F-025 assumptions. Work now goes to the `develop` branch; merging it into `main` releases. |
