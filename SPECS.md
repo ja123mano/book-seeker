@@ -30,7 +30,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 - **Platform:** an installable web app (PWA) for phones. Native Android and iOS apps are a later goal, only if the PWA works well. The code is kept wrappable by Capacitor for that.
 - **Data:** stored on the device only. There is no account, no server and no sync.
 - **Language:** English and Spanish (F-012).
-- **Version:** v0.4.0 is live. v0.5.0 (F-021 to F-025) is built on `develop` and not released. See F-016 for the version scheme.
+- **Version:** v0.4.0 is live. v0.5.0 (F-021 to F-025) and v0.6.0 (F-026 to F-030) are built on `develop` and not released. See F-016 for the version scheme.
 - **Stack:** React, Vite, TypeScript, `vite-plugin-pwa`. Hosted on GitHub Pages; every push to `main` runs the tests (F-023) and then deploys.
 - **Branches:** work is committed and pushed to `develop`. `main` only changes when `develop` is merged into it, and that merge is the release.
 
@@ -88,7 +88,7 @@ A hamburger button opens a side panel. The panel lists these sections, each spec
 
 Profile and Metrics are the first two entries of the panel (since v0.3.0).
 
-A bottom navigation bar and a menu page are planned to replace the panel; see F-030.
+From v0.6.0 a bottom navigation bar and a menu page replace the panel; see F-030.
 
 ### F-010 Reading log
 Status: Shipped in v0.2.0. Needed by F-009; not in the original request.
@@ -189,7 +189,7 @@ Status: Shipped in v0.3.0
 - The chart shows the period's total above it. Hovering, focusing or tapping a bar shows its value. A "view as table" option lists the same numbers.
 - A day or month where more pages were removed than added shows a gray bar below zero.
 - The two totals count the books in the list, not the trash. The chart counts every log entry, including those of books since erased, so the two can differ.
-- More is planned: a streak, a year calendar, a comparison with the previous period, pages per book and books finished over time (F-026), breakdowns by genre (F-028) and goal progress (F-029).
+- From v0.6.0: a streak, a year calendar, a comparison with the previous period, pages per book and books finished over time (F-026), breakdowns by genre (F-028) and goal progress (F-029).
 
 ### F-017 Book covers from Google Books
 Status: Shipped in v0.4.0
@@ -274,6 +274,7 @@ How it works:
 - A dummy data set (`e2e/fixtures/dummyData.ts`) holds seven books of every kind (in progress with a cover, finished, at the last page and not confirmed, not started, two in the trash), 17 reading sessions over 14 months, a profile and settings. Its dates are counted back from the moment it is built, so the charts always have data. `e2e/dummy-data.spec.ts` runs each v0.5.0 feature against it.
 - `npm run dummy-data` writes the same data to `dummy-data/dummy-backup.json` and a sample sheet to `dummy-data/dummy-books.xlsx`, to load by hand with "Restore backup" and "Import Excel". The folder is not committed.
 - `npm run dev:dummy` starts the development server at http://localhost:5180/ and puts the dummy data in a browser that has no books stored for that address. It has its own port, so it leaves the data of the usual development address (port 5173) alone. To start again from the dummy data, clear the site data for that address.
+- For v0.6.0 the tests grew to 196 logic tests and 121 browser tests. The new ones cover the statistics behind Metrics (streaks, year calendar, comparison, pages per book and per genre, books finished), the reading day, the completion date, genres through the form, Excel, backup and Google Books, the goals, and the bottom navigation bar and menu page. The browser tests that depend on the date run with the browser's clock fixed, so they pass on any day. Most of them were written by two helper agents from the written rules, without seeing the expected results; several rules were then broken on purpose to confirm that the tests fail.
 - Not covered: Safari and Firefox, a physical phone, the service worker (offline use, update reload, the cover cache), and the Spanish texts beyond a language switch.
 
 ### F-024 Phone back button
@@ -298,7 +299,7 @@ Finishing a book should feel rewarding. Today the only sign is the word "Termina
 
 Confirming completion:
 - When a book's pages read reach its total, the card shows a "Complete book?" button. Nothing else happens yet, so pages added by mistake can be corrected without a celebration.
-- The book becomes finished only when the user taps that button. The app records the completion date.
+- The book becomes finished only when the user taps that button. The app records the completion date: the day the book's last page was logged, which is the day of the tap unless the user confirms later or logged the pages for an earlier day (F-027).
 - If the pages read later drop below the total, the book is unfinished again and its completion is removed. Reaching the total again shows the button again.
 - Books already at their last page when this ships count as finished, with no button and no celebration.
 - Books that arrive at their last page through an import or a restore show the button like any other; they do not celebrate on their own.
@@ -316,29 +317,30 @@ Effect on other features:
 How it works:
 - A book at its last page and not yet confirmed shows "All pages read" in place of the pages left, and the "Complete book?" button below it.
 - The banner closes with its "Continue" button, a tap outside it, the Escape key or the back button (F-024).
-- "Days the book took" counts calendar days from the book's first reading log entry to the day it is confirmed, both included. A book started and finished on the same day took 1 day.
+- "Days the book took" counts calendar days from the book's first reading log entry to its completion date, both included. A book started and finished on the same day took 1 day. From v0.6.0 the completion date is the day the last page was logged, not the day of the confirmation, so confirming a book a week late does not add a week.
 - Finished colors: green in the Light, Dark and automatic themes; teal in Orange; dark gold in Blue and in Green. Each differs from its theme's progress color. The finished card is tinted with the same color.
 - The progress bar now animates when pages change, and the card of a book just confirmed grows briefly. Neither moves with "reduce motion" on.
 - The completion date is stored on the book and is part of a backup (F-021). It is not in the Excel file, so a finished book that is erased and then imported from Excel asks to be confirmed again.
 
 
 ### F-026 More metrics
-Status: Planned
+Status: In progress. Built on `develop` for v0.6.0, not released yet.
 
 Five additions to Metrics (F-009). Each one uses only data the app already stores, so none needs new input from the user. Days are the phone's local days.
 
 Reading streak:
 - A day counts when its total in the reading log (F-010) is above zero.
 - Current streak: the number of days in a row that count, ending today. Before any pages are logged today, the streak ending yesterday is shown, so an unbroken streak does not read as zero in the morning.
-- Longest streak, with its first and last day.
+- Longest streak, with its first and last day. Of two equally long streaks, the later one is shown.
 
 Year calendar:
-- One square per day for the last 12 months, one column per week.
-- A day with no pages is empty. Other days take one of four shades of the theme's color, darker with more pages. The steps come from the user's own days, so a light reader and a heavy reader both see contrast.
-- Tapping, hovering or focusing a square shows its date and pages. A "view as table" option lists the same numbers.
+- One square per day for about the last 12 months: 53 columns, one per week from Monday to Sunday, ending with the current week.
+- A day with no pages is empty. Other days take one of four shades of the theme's chart color, darker with more pages. The shade is the day's rank among the user's own days with pages, in quarters: the top quarter is the darkest. Ranking keeps one huge day, such as an Excel import, from turning every other day pale.
+- The calendar is wider than a phone, so it scrolls sideways inside its card and opens at the newest week.
+- Tapping, hovering or focusing a square shows its date and pages in a line below. A "view as table" option lists the days whose pages are not zero, newest first.
 
 Comparison with the previous period:
-- Beside the chart's total, the difference from the period of the same length just before it, in pages and as a percentage.
+- Under the chart's total, the difference from the period of the same length just before it, in pages and as a percentage.
 
   | Period | Compared with |
   | --- | --- |
@@ -352,69 +354,70 @@ Comparison with the previous period:
 
 Pages per book:
 - For the chart's period, a list of the books whose pages were logged in it, with the pages of each, largest first, as horizontal bars.
-- The numbers add up to the period's total.
-- A book in the trash keeps its title. Log entries of erased books are grouped in one row, "Erased books".
+- The numbers add up to the period's total. A book whose pages in the period add up to zero is left out.
+- A book in the trash keeps its title. Log entries of erased books are grouped in one last row, "Erased books".
 
 Books finished over time:
-- A chart of books finished: one bar per month for the last 12 months, and one per year for all time.
+- A chart of books finished: one bar per month for the last 12 months, or one per year for all time, with a picker for the two.
 - A book counts on its completion date (F-025). Books in the trash do not count, as in "total books read".
 
 Limits on accuracy:
-- Pages count on the day they are entered, not the day they were read (F-010). The streak, the calendar, the comparison and pages per book therefore measure days of logging. F-027 removes this limit for updates made on the card.
+- Pages count on the day they are entered, not the day they were read (F-010), unless the user picks the reading day (F-027). Pages from the book form and from Excel import always count on the day they are entered.
 - A book finished before v0.5.0, or one that arrives finished through Excel import, carries the date it was last updated, not the day it was finished.
 
-Assumptions to confirm:
-- All five go on the Metrics screen, in this order: streak, chart with its comparison, pages per book, year calendar, books finished.
+Built on these assumptions, not confirmed yet:
+- All five are on the Metrics screen, in this order: streak, chart with its comparison, pages per book, year calendar, books finished. The goals (F-029) come before the streak; the genre breakdowns (F-028) follow pages per book and books finished.
 - The streak is not shown on the main page.
 
 ### F-027 Date of a progress update
-Status: Planned
+Status: In progress. Built on `develop` for v0.6.0, not released yet.
 
 Pages count on the day they are entered (F-010). Someone who reads at night and logs the next morning gets the pages on the wrong day. This lets the user say which day the pages belong to.
 
-- On a book card, an update counts for today unless the user picks another day first: "Yesterday", or any earlier date from a date picker.
+- A book card has a "Reading day" field: "Today", "Yesterday" or "Other date…", which opens a date picker. An update counts for the day picked.
 - A future date cannot be picked.
 - The reading log entry takes the picked date. The time of day is not known, so the entry is placed at noon.
+- A card at its last page has no "Reading day" field: no pages can be added there.
 - The log already stores dates, so the backup file (F-021) does not change.
 
-Assumptions to confirm:
+Built on these assumptions, not confirmed yet:
 - The picked day applies to one update. After it, the card goes back to "Today".
-- When that update reaches the last page and the user confirms "Complete book?", the completion date (F-025) is the picked day, not the day of the confirmation.
+- A book is finished on the day its last page was logged (F-025). So when the last pages are logged for "Yesterday" and the user confirms "Complete book?", the completion date is yesterday.
 - This is on the card only. Pages typed in the book form (F-003) and pages from Excel import (F-005) still count on the day they are entered.
 - Changing the date of an update already logged is not included.
 
 ### F-028 Genre per book
-Status: Planned
+Status: In progress. Built on `develop` for v0.6.0, not released yet.
 
 The app knows the user's favorite genres (F-008) but not the genre of each book, so Metrics cannot show what kind of books the user reads.
 
-- The book form (F-003) gets an optional genre: one, picked from the genre list of F-008.
-- Metrics (F-009) gets two breakdowns: books finished per genre, and pages per genre for the chart's period. Books without a genre are grouped as "No genre".
+- The book form (F-003) has an optional genre: one, picked from the genre list of F-008.
+- Metrics (F-009) has two breakdowns: pages per genre for the chart's period, and books finished per genre. Books without a genre are grouped as "No genre"; pages of erased books as "Erased books". Both come last.
 - The genre is part of the backup file (F-021). A backup saved before this feature restores with no genres.
 
-Assumptions to confirm:
+Built on these assumptions, not confirmed yet:
 - One genre per book, so that the pages per genre add up to the period's total.
 - The genre is not shown on the book card.
-- Excel export (F-021) gets a "Genre" column. Excel import (F-005) reads that column when it is present and its text matches a genre name in English or Spanish; other text is ignored.
-- A book picked from the Google Books search (F-017) gets a suggested genre only when Google's category matches one in the list. Google's categories are often broad ("Fiction"), so many books will get no suggestion and the user picks by hand.
+- Excel export (F-021) has a "Genre" column, with the genre's name in the interface language. Excel import (F-005) reads that column when it is present and its text matches a genre name in English or Spanish; other text is ignored, and a row without a genre leaves a stored book's genre as it is.
+- A book picked from the Google Books search (F-017) gets a suggested genre only when Google's category clearly matches one in the list, and only when no genre is picked yet. Google's categories are often broad ("Fiction"), so many books get no suggestion and the user picks by hand. "Social Science" and "Political Science" suggest nothing: they are not what the "Science" genre means.
 
 ### F-029 Reading goal
-Status: Planned
+Status: In progress. Built on `develop` for v0.6.0, not released yet.
 
-- The user can set two goals, each optional: books per year and pages per day.
+- The user can set two goals, each optional: pages per day and books per year. An empty field means no goal.
 - The main page shows progress for each goal that is set, under the summary line: today's pages against the daily goal, and the books finished this calendar year against the yearly goal. With no goal set, nothing is added to the main page.
-- Metrics (F-009) shows the same progress, and the number of the last 30 days on which the daily goal was met.
+- Metrics (F-009) shows the same progress, and the number of the last 30 days, today included, on which the daily goal was met.
 - Today's pages are the day's total in the reading log (F-010). A book counts for the year on its completion date (F-025), with the same limit on old and imported books as F-026.
 - The goals are part of the backup file (F-021).
 
-Assumptions to confirm:
+Built on these assumptions, not confirmed yet:
 - The goals are set on the Profile screen (F-008).
 - A goal that is met shows in the theme's finished color (F-025). There is no banner and no confetti.
 - Days are measured against the goal as it is now. Changing the goal changes how past days read.
 - There are no reminders. Notifications are paused (F-019).
 
 ### F-030 Bottom navigation bar
-Status: Planned
+Status: In progress. Built on `develop` for v0.6.0, not released yet.
 
 The side panel (F-007) is replaced by a bar at the bottom of the screen, within reach of the thumb, and by a menu page.
 
@@ -445,6 +448,7 @@ Details (confirmed on 2026-12-18):
 - The book form (F-003) and the completion banner (F-025) cover the bar while they are open.
 - The bar leaves room for the iPhone's home indicator, and on a laptop it stays at the bottom, as wide as the page's content.
 - The icons are drawn in the app (inline SVG) in one style, so they work offline and follow the theme's colors (F-013).
+- "Export Excel" and "Save backup" show their message on the menu page. After an Excel import or a restore, the app shows the book list with the message.
 
 ## Paused
 
@@ -490,6 +494,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | Built v0.6.0 on `develop`, not released yet: F-026 (more metrics), F-027 (date of a progress update), F-028 (genre per book), F-029 (reading goal) and F-030 (bottom navigation bar). F-026 to F-029 are built on their written assumptions, which are not confirmed yet. A book's completion date is now the day its last page was logged (F-025). |
 | 2026-12-18 | Logged F-030 as planned: a bottom navigation bar (Menu, Home, Profile, Settings) and a menu page with an icon per option, replacing the side panel (F-007). Its details are confirmed; the bar's buttons show icons with no text. |
 | 2026-12-18 | Logged four planned features: F-026 (more metrics), F-027 (date of a progress update), F-028 (genre per book) and F-029 (reading goal). Started `IDEAS.md` for ideas that are not specs yet. |
 | 2026-12-18 | Added `npm run dev:dummy`: a development server that starts with the dummy data (F-023). |

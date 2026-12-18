@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { addBook, card, openMenu, setPage } from './helpers.ts'
+import { addBook, card, menuPage, openMenu, setPage } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -159,7 +159,7 @@ test('metrics show the totals and a chart of the pages read', async ({ page }) =
   await expect(page.locator('.tile').filter({ hasText: 'Pages read' })).toContainText('75')
   await expect(page.locator('.tile').filter({ hasText: 'Books read' })).toContainText('0')
   // One column per day of the week; only today's, the last, has a bar.
-  const columns = page.locator('.chart .col')
+  const columns = page.locator('.pages-chart .col')
   await expect(columns).toHaveCount(7)
   await expect(columns.last()).toHaveAttribute('aria-label', /: 75 pages$/)
   await expect(page.locator('.col-bar')).toHaveCount(1)
@@ -178,10 +178,10 @@ test('metrics show the totals and a chart of the pages read', async ({ page }) =
   }
   expect((await axis.last().boundingBox())!.width).toBeGreaterThan(14)
 
-  await page.getByRole('button', { name: 'Month' }).click()
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
   await expect(columns).toHaveCount(30)
-  await page.getByText('View as table').click()
-  await expect(page.locator('table')).toContainText('75')
+  await page.locator('.pages-chart').getByText('View as table').click()
+  await expect(page.locator('.pages-chart table')).toContainText('75')
 })
 
 test("the phone's back button closes what is open instead of leaving the app", async ({ page }) => {
@@ -192,10 +192,10 @@ test("the phone's back button closes what is open instead of leaving the app", a
   await page.goBack()
   await expect(home).toBeVisible()
 
-  await page.getByRole('button', { name: 'Open menu' }).click()
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible()
+  await menuPage(page)
+  await expect(page.getByRole('heading', { name: 'Menu' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
+  await expect(home).toBeVisible()
 
   await page.getByRole('button', { name: 'Add book' }).click()
   await expect(page.locator('.sheet')).toBeVisible()
@@ -268,8 +268,7 @@ test('a backup restores books, trash, reading log, profile and settings', async 
   await expect(card(page, 'Dune')).toHaveClass(/done/)
   await expect(page.locator('.summary')).toHaveText('2 books · 1 finished · 210 pages read')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue')
-  await page.getByRole('button', { name: 'Open menu' }).click()
-  const menu = page.getByRole('dialog', { name: 'Menu' })
+  const menu = await menuPage(page)
   await expect(menu).toContainText('Ana')
   await expect(menu.getByRole('button', { name: 'Trash (1)' })).toBeVisible()
   await page.reload()
@@ -406,9 +405,6 @@ test('the page behind an open sheet does not scroll, and buttons do not zoom on 
   for (const n of [1, 2, 3, 4, 5]) await addBook(page, { title: `Book ${n}`, total: 100 })
   const scrolls = () => page.evaluate(() => getComputedStyle(document.body).overflowY !== 'hidden')
   expect(await scrolls()).toBe(true)
-  await page.getByRole('button', { name: 'Open menu' }).click()
-  expect(await scrolls()).toBe(false)
-  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Add book' }).click()
   expect(await scrolls()).toBe(false)
   await page.keyboard.press('Escape')

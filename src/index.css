@@ -98,12 +98,13 @@ body {
 .trash li > div:first-child,
 .authors li > span,
 .results span:last-child,
-.panel-head,
+.menu-user,
+.bar-list-label,
 .notice {
   overflow-wrap: anywhere;
 }
 
-/* With the form, the side panel or the banner open, the page behind stays put. */
+/* With the form or the banner open, the page behind stays put. */
 body:has(.overlay) {
   overflow: hidden;
 }
@@ -111,7 +112,13 @@ body:has(.overlay) {
 main {
   max-width: 560px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 104px);
+  /* The bottom leaves room for the navigation bar. */
+  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 88px);
+}
+
+/* On the book list the "add book" button floats above the bar as well. */
+main.home {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 164px);
 }
 
 h1 {
@@ -275,7 +282,8 @@ label {
   color: var(--muted);
 }
 
-input {
+input,
+select {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -289,6 +297,7 @@ input {
 }
 
 input:focus-visible,
+select:focus-visible,
 button:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
@@ -323,6 +332,7 @@ button {
 /* No double-tap zoom: quick taps on +1 would otherwise zoom the page. */
 button,
 input,
+select,
 summary {
   touch-action: manipulation;
 }
@@ -331,12 +341,12 @@ summary {
  * Pressed and hover feedback, as a tint laid over whatever background the
  * button has. Chart columns have their own highlight (.col.active).
  */
-button:active:not(:disabled, .col) {
+button:active:not(:disabled, .col, .calendar-day) {
   box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 @media (hover: hover) {
-  button:hover:not(:disabled, :active, .col) {
+  button:hover:not(:disabled, :active, .col, .calendar-day) {
     box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
@@ -398,8 +408,10 @@ button:disabled {
 
 .fab {
   position: fixed;
-  right: 20px;
-  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  /* Inside the page's column on a wide screen, at its right edge on a phone. */
+  right: max(20px, calc(50% - 260px));
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  z-index: 2;
   width: 60px;
   height: 60px;
   padding: 0;
@@ -427,6 +439,8 @@ button:disabled {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* Above the navigation bar: the form and the banner cover it. */
+  z-index: 10;
   background: rgb(0 0 0 / 0.45);
 }
 
@@ -457,30 +471,7 @@ button:disabled {
   margin-top: 4px;
 }
 
-/* Side panel */
-
-.overlay.side {
-  align-items: stretch;
-  justify-content: flex-start;
-}
-
-.panel {
-  width: min(82vw, 300px);
-  padding: calc(env(safe-area-inset-top) + 12px) 8px calc(env(safe-area-inset-bottom) + 12px);
-  background: var(--card);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  animation: slide-in 0.2s ease;
-}
-
-@keyframes slide-in {
-  from {
-    transform: translateX(-100%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .panel,
   .card.pop,
   .celebration {
     animation: none;
@@ -495,35 +486,105 @@ button:disabled {
   }
 }
 
-.panel-head {
+/* Bottom navigation bar */
+
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-left: 12px;
-  font-size: 1.1rem;
+  /* As wide as the page's column, so on a laptop it sits under the content. */
+  width: min(100%, 560px);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  transform: translateX(-50%);
 }
 
-.panel ul {
-  list-style: none;
-  margin: 8px 0 0;
+.bottom-nav button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
   padding: 0;
+  color: var(--muted);
+  border: 0;
+  border-radius: 0;
 }
 
-.panel li button {
+/* The screen being shown: the theme's color and a tinted pill behind the icon. */
+.bottom-nav button[aria-current='page'] {
+  color: var(--accent);
+}
+
+.bottom-nav button[aria-current='page'] .glyph {
+  box-sizing: content-box;
+  padding: 4px 16px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 999px;
+}
+
+.glyph {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Menu page */
+
+.menu-user {
+  margin: 0;
+  font-weight: 600;
+}
+
+.menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.menu-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
-  min-height: 52px;
-  padding: 0 12px;
+  min-height: 56px;
+  padding: 0 16px;
   text-align: left;
   font-weight: 500;
   border: 0;
+  border-radius: 0;
 }
 
-/* Pages opened from the side panel */
+.menu-list .glyph {
+  color: var(--accent);
+}
+
+/* Screens other than the book list */
 
 .page-body {
   display: grid;
   gap: 16px;
   margin-top: 20px;
+}
+
+/* A wide child, such as the year calendar, scrolls inside its card instead of widening the page. */
+.page-body > * {
+  min-width: 0;
 }
 
 .page-body .trash,
@@ -575,6 +636,14 @@ legend {
 
 .hint {
   margin-top: -8px;
+}
+
+/*
+ * A hint under a row of fields. The rule above pulls a hint up into the gap of
+ * the grid it sits in; here there is no such gap, and it would overlap the fields.
+ */
+fieldset > .row + .hint {
+  margin-top: 8px;
 }
 
 details summary {
@@ -643,7 +712,223 @@ legend + .group-label {
   gap: 8px;
 }
 
+/* Reading day on a book card, and the genre in the book form */
+
+select {
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* One compact line: the label beside its field, not a full-width block. */
+.reading-day {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
+.reading-day label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reading-day select,
+.reading-day input {
+  width: auto;
+}
+
+/* Goals: on the book list, in Metrics and in the profile */
+
+.goals {
+  display: grid;
+  gap: 10px;
+}
+
+header .goals {
+  margin-top: 12px;
+}
+
+.goal {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.goal .bar {
+  height: 8px;
+  margin-top: 6px;
+}
+
+.goal.met {
+  color: var(--done);
+  font-weight: 600;
+}
+
+.goal.met .bar-fill {
+  background: var(--done);
+}
+
 /* Metrics */
+
+.card > h2 + .hint {
+  margin-top: 2px;
+}
+
+.tile small {
+  min-height: 1.2em;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.comparison {
+  margin-top: 2px;
+}
+
+/* Horizontal bars: one named amount per row, its number always in text. */
+.bar-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.bar-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+
+.bar-list-label {
+  min-width: 0;
+}
+
+.bar-list-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bar-list-track {
+  grid-column: 1 / -1;
+  height: 8px;
+}
+
+.bar-list-track span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  background: var(--chart);
+  /* Rounded at the data end, square at the baseline. */
+  border-radius: 0 4px 4px 0;
+}
+
+/*
+ * Year calendar. One hue, lighter to darker with more pages: four steps of
+ * --chart mixed into the card color. A day without pages is the line color.
+ */
+.calendar {
+  margin-top: 14px;
+}
+
+.calendar-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
+}
+
+.calendar-grid {
+  display: flex;
+  gap: 3px;
+  width: max-content;
+}
+
+.calendar-week {
+  display: grid;
+  grid-template-rows: 1rem repeat(7, 1rem);
+  gap: 3px;
+  width: 1rem;
+}
+
+.calendar-month {
+  font-size: 0.7rem;
+  line-height: 1rem;
+  color: var(--muted);
+  /* A month name is wider than its column; it runs over the next ones. */
+  white-space: nowrap;
+}
+
+.calendar-day {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.calendar-day.future {
+  background: none;
+}
+
+.calendar-day.level-1 {
+  background: color-mix(in srgb, var(--chart) 30%, var(--card));
+}
+
+.calendar-day.level-2 {
+  background: color-mix(in srgb, var(--chart) 53%, var(--card));
+}
+
+.calendar-day.level-3 {
+  background: color-mix(in srgb, var(--chart) 76%, var(--card));
+}
+
+.calendar-day.level-4 {
+  background: var(--chart);
+}
+
+.calendar-day.active {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.calendar-status {
+  margin: 8px 0 0;
+  min-height: 1.3em;
+  font-size: 0.85rem;
+}
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.calendar-legend .calendar-day {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.calendar-legend .calendar-day:first-of-type {
+  margin-left: 4px;
+}
+
+.calendar-legend .calendar-day:last-of-type {
+  margin-right: 4px;
+}
 
 .tiles {
   display: grid;

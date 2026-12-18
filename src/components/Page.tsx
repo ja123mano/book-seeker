@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
-/** Shell for the screens opened from the side panel: a back button and a title. */
+/** Shell for every screen but the book list: a back button and a title. */
 export function Page({
   title,
   onBack,

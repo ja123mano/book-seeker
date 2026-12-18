@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { useI18n } from '../i18n'
 import {
+  cleanGoal,
   FICTION_GENRES,
   MAX_AUTHORS,
   MAX_GENRES,
+  MAX_GOAL,
   NONFICTION_GENRES,
   type Genre,
+  type Goals,
   type Profile,
 } from '../profile'
 import { Page } from './Page'
@@ -43,6 +46,27 @@ export function ProfilePage({
     onChange({ ...profile, authors: [...profile.authors, name] })
     setAuthor('')
   }
+
+  // An emptied field, zero or anything that is not a number removes the goal.
+  const setGoal = (kind: keyof Goals, text: string) => {
+    const { [kind]: _removed, ...rest } = profile.goals
+    const goal = text.trim() === '' ? undefined : cleanGoal(Number(text), MAX_GOAL[kind])
+    onChange({ ...profile, goals: goal ? { ...rest, [kind]: goal } : rest })
+  }
+
+  const goalField = (kind: keyof Goals, label: string) => (
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={MAX_GOAL[kind]}
+        value={profile.goals[kind] ?? ''}
+        onChange={(e) => setGoal(kind, e.target.value)}
+      />
+    </label>
+  )
 
   const genreButtons = (genres: readonly Genre[]) => (
     <div className="choices">
@@ -119,6 +143,15 @@ export function ProfilePage({
             </button>
           </form>
         )}
+      </fieldset>
+
+      <fieldset>
+        <legend>{t.goalsTitle}</legend>
+        <div className="row">
+          {goalField('pagesPerDay', t.goalPagesPerDay)}
+          {goalField('booksPerYear', t.goalBooksPerYear)}
+        </div>
+        <p className="hint">{t.goalsHint}</p>
       </fieldset>
     </Page>
   )

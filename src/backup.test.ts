@@ -18,7 +18,7 @@ const data = {
     book({ id: 'b', title: 'Emma', pagesRead: 10, deletedAt: '2026-02-01T00:00:00.000Z' }),
   ],
   log: [{ bookId: 'a', date: '2026-01-01T10:00:00.000Z', pages: 600 }],
-  profile: { name: 'Ana', genres: ['fantasy' as const], authors: ['Frank Herbert'] },
+  profile: { name: 'Ana', genres: ['fantasy' as const], authors: ['Frank Herbert'], goals: {} },
   settings: { theme: 'blue' as const, language: 'es' as const },
 }
 const now = new Date('2026-03-01T12:00:00.000Z')
@@ -61,7 +61,7 @@ describe('backup', () => {
     expect('cover' in backup.books[0]).toBe(false)
     expect('completedAt' in backup.books[1]).toBe(false)
     expect(backup.log).toEqual([{ bookId: 'ok', date: '2026-01-01T00:00:00.000Z', pages: 5 }])
-    expect(backup.profile).toEqual({ name: '', genres: ['fantasy', 'horror', 'poetry'], authors: [] })
+    expect(backup.profile).toEqual({ name: '', genres: ['fantasy', 'horror', 'poetry'], authors: [], goals: {} })
     expect(backup.settings).toEqual({ language: 'es', fontSize: 'large' })
   })
 })

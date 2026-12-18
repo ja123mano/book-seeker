@@ -1,5 +1,5 @@
 import { dropStaleCompletions } from './completion'
-import { cleanProfile, type Profile } from './profile'
+import { cleanProfile, isGenre, type Profile } from './profile'
 import { cleanSettings, type Settings } from './settings'
 import type { Book, LogEntry } from './storage'
 
@@ -36,7 +36,7 @@ const wholeNumber = (value: unknown) =>
 
 function cleanBook(value: unknown): Book | null {
   if (!isRecord(value)) return null
-  const { id, title, author, cover, updatedAt, completedAt, deletedAt } = value
+  const { id, title, author, cover, genre, updatedAt, completedAt, deletedAt } = value
   if (typeof id !== 'string' || id === '' || typeof title !== 'string') return null
   const totalPages = wholeNumber(value.totalPages)
   const pagesRead = wholeNumber(value.pagesRead)
@@ -49,6 +49,8 @@ function cleanBook(value: unknown): Book | null {
     updatedAt: isDate(updatedAt) ? updatedAt : new Date().toISOString(),
     // The file comes from outside the app: only secure image addresses are kept.
     ...(typeof cover === 'string' && cover.startsWith('https://') ? { cover } : {}),
+    // A genre this version does not know is dropped; the book stays.
+    ...(isGenre(genre) ? { genre } : {}),
     ...(isDate(completedAt) ? { completedAt } : {}),
     ...(isDate(deletedAt) ? { deletedAt } : {}),
   }

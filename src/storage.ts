@@ -1,3 +1,5 @@
+import type { Genre } from './profile'
+
 export interface Book {
   id: string
   title: string
@@ -7,9 +9,13 @@ export interface Book {
   updatedAt: string
   /** Cover image URL from Google Books (https, contains `zoom=1`). */
   cover?: string
+  /** One genre from the profile's list; absent when the user picked none. */
+  genre?: Genre
   /**
-   * When the user confirmed the book as finished. A book is finished only
-   * while this is set; reaching the last page is not enough (see completion.ts).
+   * The day the book was finished: the day its last page was logged. It is
+   * set when the user confirms the book as finished, and a book is finished
+   * only while it is set; reaching the last page is not enough (see
+   * completion.ts).
    */
   completedAt?: string
   /** Set while the book sits in the trash; absent on active books. */
@@ -19,7 +25,11 @@ export interface Book {
 /** One change to a book's pages read. The metrics charts are built from these. */
 export interface LogEntry {
   bookId: string
-  /** ISO timestamp of when the change was entered in the app. */
+  /**
+   * ISO timestamp of the day the pages count for. It is the moment the change
+   * was entered, unless the user picked an earlier reading day; then it is
+   * noon of that day, since the time of day is not known.
+   */
   date: string
   /** Pages added; negative when pages were removed. */
   pages: number
@@ -114,9 +124,13 @@ export const atLastPage = (book: Pick<Book, 'totalPages' | 'pagesRead'>) =>
  * the list. A book missing from `next` produces nothing: erasing a book keeps
  * its past entries and adds none.
  */
-export function diffLog(prev: Book[], next: Book[]): LogEntry[] {
+export function diffLog(
+  prev: Book[],
+  next: Book[],
+  /** When the pages count for; now, unless the user picked a reading day. */
+  date: string = new Date().toISOString(),
+): LogEntry[] {
   const before = new Map(prev.map((b) => [b.id, b.pagesRead]))
-  const date = new Date().toISOString()
   return next.flatMap((book) => {
     const pages = book.pagesRead - (before.get(book.id) ?? 0)
     return pages === 0 ? [] : [{ bookId: book.id, date, pages }]

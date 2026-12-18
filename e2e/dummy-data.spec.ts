@@ -11,7 +11,7 @@ import {
   EXPECTED,
   EXPECTED_AFTER_IMPORT,
 } from './fixtures/dummyData.ts'
-import { addBook, answerNextQuestion, card, openMenu, seedApp } from './helpers.ts'
+import { addBook, answerNextQuestion, card, menuPage, openMenu, seedApp } from './helpers.ts'
 
 const summary = (page: Page) => page.locator('.summary')
 const home = (page: Page) => page.getByRole('heading', { name: 'My books' })
@@ -62,8 +62,7 @@ test.describe('with the dummy data stored', () => {
     await expect(card(page, 'Sapiens')).toContainText('0.00%')
     await noBanner(page)
 
-    await page.getByRole('button', { name: 'Open menu' }).click()
-    const menu = page.getByRole('dialog', { name: 'Menu' })
+    const menu = await menuPage(page)
     await expect(menu).toContainText('Ana')
     await expect(menu.getByRole('button', { name: `Trash (${EXPECTED.inTrash})` })).toBeVisible()
   })
@@ -111,7 +110,7 @@ test.describe('with the dummy data stored', () => {
     await expect(page.locator('.tile').filter({ hasText: 'Pages read' })).toContainText('2,097')
 
     const total = page.locator('.card > .tile strong')
-    const columns = page.locator('.chart .col')
+    const columns = page.locator('.pages-chart .col')
     const pages = (n: number) => `${n.toLocaleString('en-US')} pages`
 
     await expect(total).toHaveText(pages(EXPECTED.week))
@@ -139,8 +138,8 @@ test.describe('with the dummy data stored', () => {
     expect([14, 15]).toContain(await columns.count())
 
     // The table view lists the same numbers as the bars.
-    await page.getByText('View as table').click()
-    const cells = await page.locator('.table-view tbody td').allTextContents()
+    await page.locator('.pages-chart').getByText('View as table').click()
+    const cells = await page.locator('.pages-chart .table-view tbody td').allTextContents()
     expect(cells).toHaveLength(await columns.count())
     const sum = cells.reduce((acc, text) => acc + Number(text.replace(/,/g, '')), 0)
     expect(sum).toBe(EXPECTED.allTime)
@@ -164,6 +163,7 @@ test.describe('with the dummy data stored', () => {
       name: 'Ana',
       genres: ['fantasy', 'scienceFiction', 'mystery'],
       authors: ['Frank Herbert', 'Gabriel García Márquez'],
+      goals: { pagesPerDay: 30, booksPerYear: 12 },
     })
     expect(saved.settings).toEqual({})
     expect(Date.parse(saved.exportedAt)).not.toBeNaN()
@@ -174,12 +174,13 @@ test.describe('with the dummy data stored', () => {
     await openMenu(page, 'Export Excel')
     const rows = await readSheet(await (await download).path())
     expect(rows).toEqual([
-      ['Title', 'Author', 'Total pages', 'Pages read'],
-      ['Personas desconocidas', 'John Katzenbach', 552, 352],
-      ['Cien años de soledad', 'Gabriel García Márquez', 471, 471],
-      ['Dune', 'Frank Herbert', 612, 612],
-      ['El nombre del viento', 'Patrick Rothfuss', 662, 662],
-      ['Sapiens', 'Yuval Noah Harari', 496, 0],
+      ['Title', 'Author', 'Total pages', 'Pages read', 'Genre'],
+      ['Personas desconocidas', 'John Katzenbach', 552, 352, 'Thriller and suspense'],
+      ['Cien años de soledad', 'Gabriel García Márquez', 471, 471, 'Classics'],
+      ['Dune', 'Frank Herbert', 612, 612, 'Science fiction'],
+      ['El nombre del viento', 'Patrick Rothfuss', 662, 662, 'Fantasy'],
+      // No genre: an empty cell.
+      ['Sapiens', 'Yuval Noah Harari', 496, 0, null],
     ])
     await expect(page.getByRole('status')).toContainText(`Excel file created with ${EXPECTED.books} books.`)
   })
@@ -214,10 +215,8 @@ test.describe('with the dummy data stored', () => {
     await expect(card(page, 'Ficciones')).toContainText('0.00%')
     await noBanner(page)
 
-    await page.getByRole('button', { name: 'Open menu' }).click()
-    await expect(
-      page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: `Trash (${EXPECTED_AFTER_IMPORT.inTrash})` }),
-    ).toBeVisible()
+    const menu = await menuPage(page)
+    await expect(menu.getByRole('button', { name: `Trash (${EXPECTED_AFTER_IMPORT.inTrash})` })).toBeVisible()
   })
 
   test('trash (F-004): a finished book comes back finished, without a celebration', async ({ page }) => {
@@ -329,7 +328,7 @@ test('finished color (F-025) and language come from the stored settings', async 
   await card(page, 'El nombre del viento').getByRole('button', { name: '¿Completar libro?' }).click()
   const banner = page.getByRole('dialog', { name: '¡Felicidades!' })
   await expect(banner).toContainText('Terminaste de leer El nombre del viento')
-  await expect(banner.locator('.facts li')).toHaveText(['662páginas', '13días', '3libros leídos'])
+  await expect(banner.locator('.facts li')).toHaveText(['662páginas', `${EXPECTED.vientoDays}días`, '3libros leídos'])
   await banner.getByRole('button', { name: 'Continuar' }).click()
   await expect(card(page, 'El nombre del viento')).toContainText('Terminado')
 })

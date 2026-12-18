@@ -21,10 +21,31 @@ export async function addBook(page: Page, { title, author = '', total, read = 0 
 export const card = (page: Page, title: string) =>
   page.locator('.books .card').filter({ hasText: title })
 
-/** Opens the side panel and picks an item. The panel's own labels match either language. */
+// Screens with their own button on the bottom bar, in either language.
+const ON_THE_BAR = /^(Home|Inicio|Profile|Perfil|Settings|Ajustes)$/
+
+/** The bottom navigation bar. Its buttons show icons; these are their names. */
+export const bar = (page: Page) => page.getByRole('navigation')
+
+/** Opens the menu page from the bottom bar and returns it. */
+export async function menuPage(page: Page) {
+  await bar(page).getByRole('button', { name: /^(Menu|Menú)$/ }).click()
+  await expect(page.locator('.menu-list')).toBeVisible()
+  return page.locator('main')
+}
+
+/**
+ * Goes to a screen or runs a menu action by its name, in either language:
+ * through the bottom bar when the screen has a button there, otherwise
+ * through the menu page.
+ */
 export async function openMenu(page: Page, item: string | RegExp) {
-  await page.getByRole('button', { name: /^(Open menu|Abrir menú)$/ }).click()
-  await page.getByRole('dialog', { name: /^(Menu|Menú)$/ }).getByRole('button', { name: item }).click()
+  if (typeof item === 'string' && ON_THE_BAR.test(item)) {
+    await bar(page).getByRole('button', { name: item, exact: true }).click()
+    return
+  }
+  const menu = await menuPage(page)
+  await menu.locator('.menu-list').getByRole('button', { name: item }).click()
 }
 
 export async function setPage(page: Page, title: string, value: number) {

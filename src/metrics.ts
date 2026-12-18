@@ -12,11 +12,59 @@ export interface Bucket {
   tick: string
   /** Full text for the tooltip and the table view. */
   label: string
-  /** Net pages: additions minus removals. Can be negative. */
+  /**
+   * The bar's value. For the pages chart: net pages, additions minus removals,
+   * which can be negative. The books-finished chart reuses this shape and puts
+   * a number of books here.
+   */
   pages: number
 }
 
 type Slice = { start: Date; tick: string; label: string }
+
+/** A stretch of time: from `start` up to, not including, `end`. */
+export interface Period {
+  /** Null when the period has no beginning: everything before `end`. */
+  start: Date | null
+  end: Date
+}
+
+/** The stretch of time a chart range covers, in the device's local time. */
+export function rangePeriod(range: Range, now: Date): Period {
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  const d = now.getDate()
+  const tomorrow = new Date(y, m, d + 1)
+  if (range === 'day') return { start: new Date(y, m, d), end: tomorrow }
+  if (range === 'week') return { start: new Date(y, m, d - 6), end: tomorrow }
+  if (range === 'month') return { start: new Date(y, m, d - 29), end: tomorrow }
+  if (range === 'year') return { start: new Date(y, m - 11, 1), end: new Date(y, m + 1, 1) }
+  return { start: null, end: tomorrow }
+}
+
+/**
+ * The stretch of the same length just before a range's own, for comparing the
+ * two. "Day" compares with the whole of yesterday. "Max" has nothing before
+ * it, so it has none.
+ */
+export function previousPeriod(range: Range, now: Date): Period | null {
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  const d = now.getDate()
+  if (range === 'day') return { start: new Date(y, m, d - 1), end: new Date(y, m, d) }
+  if (range === 'week') return { start: new Date(y, m, d - 13), end: new Date(y, m, d - 6) }
+  if (range === 'month') return { start: new Date(y, m, d - 59), end: new Date(y, m, d - 29) }
+  if (range === 'year') return { start: new Date(y, m - 23, 1), end: new Date(y, m - 11, 1) }
+  return null
+}
+
+/** True when a log entry's date falls inside the period. */
+export const inPeriod = (date: Date, period: Period) =>
+  date < period.end && (period.start === null || date >= period.start)
+
+/** Net pages logged inside the period. */
+export const pagesInPeriod = (log: LogEntry[], period: Period) =>
+  log.reduce((sum, entry) => (inPeriod(new Date(entry.date), period) ? sum + entry.pages : sum), 0)
 
 /**
  * Splits the log into the chart's buckets for a range. All boundaries are in

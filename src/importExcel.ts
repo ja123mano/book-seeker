@@ -1,6 +1,11 @@
+import { dictionaries } from './i18n'
+import { FICTION_GENRES, NONFICTION_GENRES, type Genre } from './profile'
 import type { Book } from './storage'
 
-export type ImportedRow = Pick<Book, 'title' | 'author' | 'totalPages' | 'pagesRead'>
+/** `genre` is present only when the sheet names a genre the app knows. */
+export type ImportedRow = Pick<Book, 'title' | 'author' | 'totalPages' | 'pagesRead' | 'genre'>
+
+type Field = 'title' | 'author' | 'totalPages' | 'pagesRead' | 'genre'
 
 export type Cell = string | number | boolean | Date | null
 
@@ -13,7 +18,8 @@ const norm = (value: unknown) =>
     .trim()
 
 // Header keywords per field, Spanish and English, already normalized.
-const HEADER_KEYWORDS: [keyof ImportedRow, string[]][] = [
+const HEADER_KEYWORDS: [Field, string[]][] = [
+  ['genre', ['genero', 'genre']],
   ['totalPages', ['total']],
   ['pagesRead', ['leid', 'read']],
   ['author', ['autor', 'author']],
@@ -30,9 +36,9 @@ const toInt = (cell: Cell) => {
  * Finds which column holds each field from the header row. Returns null when
  * the first row has no recognizable title header.
  */
-function mapHeaders(header: Cell[]): Record<keyof ImportedRow, number> | null {
+function mapHeaders(header: Cell[]): Record<Field, number> | null {
   const used = new Set<number>()
-  const columns: Partial<Record<keyof ImportedRow, number>> = {}
+  const columns: Partial<Record<Field, number>> = {}
   for (const [field, keywords] of HEADER_KEYWORDS) {
     const index = header.findIndex(
       (cell, i) => !used.has(i) && keywords.some((k) => norm(cell).includes(k)),
@@ -48,8 +54,19 @@ function mapHeaders(header: Cell[]): Record<keyof ImportedRow, number> | null {
     author: columns.author ?? -1,
     totalPages: columns.totalPages ?? -1,
     pagesRead: columns.pagesRead ?? -1,
+    genre: columns.genre ?? -1,
   }
 }
+
+// Every genre name in every language of the app, normalized, with its key.
+const GENRE_BY_NAME = new Map<string, Genre>(
+  Object.values(dictionaries).flatMap((t) =>
+    [...FICTION_GENRES, ...NONFICTION_GENRES].map((genre) => [norm(t.genres[genre]), genre] as const),
+  ),
+)
+
+/** The genre a cell names, in English or Spanish; undefined for any other text. */
+export const genreFromName = (cell: unknown) => GENRE_BY_NAME.get(norm(cell))
 
 /** Reads the first sheet of an .xlsx file into book rows. */
 export async function parseExcel(file: File): Promise<ImportedRow[]> {
@@ -64,18 +81,21 @@ export function rowsToBooks(rows: Cell[][]): ImportedRow[] {
 
   // With no recognizable header, assume the original sheet's order: A to D.
   const mapped = mapHeaders(rows[0])
-  const columns = mapped ?? { title: 0, author: 1, totalPages: 2, pagesRead: 3 }
+  const columns = mapped ?? { title: 0, author: 1, totalPages: 2, pagesRead: 3, genre: -1 }
   const dataRows = mapped ? rows.slice(1) : rows
 
   return dataRows
     .map((row) => {
       const totalPages = toInt(row[columns.totalPages] ?? null)
       const pagesRead = toInt(row[columns.pagesRead] ?? null)
+      const genre = genreFromName(row[columns.genre])
       return {
         title: String(row[columns.title] ?? '').trim(),
         author: String(row[columns.author] ?? '').trim(),
         totalPages,
         pagesRead: totalPages > 0 ? Math.min(pagesRead, totalPages) : pagesRead,
+        // No key at all without a known genre, so an update keeps the stored one.
+        ...(genre ? { genre } : {}),
       }
     })
     .filter((row) => row.title !== '')

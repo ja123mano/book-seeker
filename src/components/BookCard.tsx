@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { isFinished } from '../completion'
+import { readingDate, toDateInput, type DayChoice } from '../readingDay'
+import { addDays } from '../stats'
 import { atLastPage, type Book } from '../storage'
 import { clamp, percent } from '../util'
 
@@ -11,7 +13,8 @@ export function BookCard({
   onEdit,
 }: {
   book: Book
-  onPages: (pages: number) => void
+  /** `day` is the reading day the pages count for; null means now. */
+  onPages: (pages: number, day: Date | null) => void
   /** The user confirms the book, which is at its last page, as finished. */
   onComplete: () => void
   onEdit: () => void
@@ -31,13 +34,34 @@ export function BookCard({
   // Offline, a cover that was never cached fails to load; hide it then.
   const [coverFailed, setCoverFailed] = useState(false)
 
+  // The day the next update counts for. It applies to one update and then
+  // goes back to today, so a forgotten choice cannot misdate later reading.
+  const [dayChoice, setDayChoice] = useState<DayChoice>('today')
+  const [otherDate, setOtherDate] = useState('')
+  // The latest date the field accepts: today, as of when the field opened.
+  const [latestDate, setLatestDate] = useState('')
+
+  const pickDay = (choice: DayChoice) => {
+    setDayChoice(choice)
+    // The date field opens on yesterday: a valid day, close to the likely one.
+    if (choice === 'other') {
+      setOtherDate(toDateInput(addDays(new Date(), -1)))
+      setLatestDate(toDateInput(new Date()))
+    }
+  }
+
+  const update = (pages: number) => {
+    onPages(pages, readingDate(dayChoice, otherDate, new Date()))
+    if (clamp(Math.round(pages), 0, book.totalPages) !== book.pagesRead) setDayChoice('today')
+  }
+
   const commitDraft = () => {
     const n = Number(draft)
     if (draft.trim() === '' || Number.isNaN(n)) {
       setDraft(String(book.pagesRead))
       return
     }
-    onPages(n)
+    update(n)
     setDraft(String(clamp(Math.round(n), 0, book.totalPages)))
   }
 
@@ -118,12 +142,38 @@ export function BookCard({
         </label>
         <div className="quick">
           {[1, 10, 25].map((n) => (
-            <button key={n} disabled={atEnd} onClick={() => onPages(book.pagesRead + n)}>
+            <button key={n} disabled={atEnd} onClick={() => update(book.pagesRead + n)}>
               +{n}
             </button>
           ))}
         </div>
       </div>
+
+      {/* Not at the last page: no pages can be added there, so no day to pick. */}
+      {!atEnd && (
+        <div className="reading-day">
+          <label>
+            {t.readingDay}
+            <select value={dayChoice} onChange={(e) => pickDay(e.target.value as DayChoice)}>
+              <option value="today">{t.today}</option>
+              <option value="yesterday">{t.yesterday}</option>
+              <option value="other">{t.otherDate}</option>
+            </select>
+          </label>
+          {dayChoice === 'other' && (
+            <label>
+              {t.dateField}
+              <input
+                type="date"
+                value={otherDate}
+                max={latestDate}
+                // An emptied field keeps its last date, so there is always a valid one.
+                onChange={(e) => e.target.value && setOtherDate(e.target.value)}
+              />
+            </label>
+          )}
+        </div>
+      )}
     </li>
   )
 }

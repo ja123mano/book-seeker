@@ -3,7 +3,8 @@
 // Every date is counted back from `now`, so the charts always have pages in
 // "today", "last 7 days" and so on. The numbers are chosen so that each new
 // feature has something to show: books in progress, finished, waiting to be
-// confirmed, not started and in the trash; a cover; a day with pages removed.
+// confirmed, not started and in the trash; a cover; a day with pages removed;
+// books with and without a genre; a daily and a yearly reading goal.
 //
 // This file must stay free of imports: the tests load it through Playwright
 // and `npm run dummy-data` runs it with plain Node.
@@ -16,6 +17,8 @@ export interface DummyBook {
   pagesRead: number
   updatedAt: string
   cover?: string
+  /** A genre key from src/profile.ts. Two books have none. */
+  genre?: string
   completedAt?: string
   deletedAt?: string
 }
@@ -29,7 +32,12 @@ export interface DummyLogEntry {
 export interface DummyData {
   books: DummyBook[]
   log: DummyLogEntry[]
-  profile: { name: string; genres: string[]; authors: string[] }
+  profile: {
+    name: string
+    genres: string[]
+    authors: string[]
+    goals: { pagesPerDay?: number; booksPerYear?: number }
+  }
   settings: { language?: 'en' | 'es'; theme?: string; fontSize?: string }
 }
 
@@ -62,6 +70,7 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       pagesRead: pagesRead('personas'),
       updatedAt: lastRead('personas'),
       cover: 'https://books.google.com/books/content?id=nTyADQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api',
+      genre: 'thriller',
     },
     {
       // Finished and confirmed.
@@ -71,6 +80,7 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       totalPages: 471,
       pagesRead: pagesRead('cien'),
       updatedAt: lastRead('cien'),
+      genre: 'classics',
       completedAt: daysAgo(40),
     },
     {
@@ -80,6 +90,7 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       totalPages: 612,
       pagesRead: pagesRead('dune'),
       updatedAt: lastRead('dune'),
+      genre: 'scienceFiction',
       completedAt: daysAgo(200),
     },
     {
@@ -90,9 +101,10 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       totalPages: 662,
       pagesRead: pagesRead('viento'),
       updatedAt: lastRead('viento'),
+      genre: 'fantasy',
     },
     {
-      // Not started.
+      // Not started, and without a genre.
       id: 'dummy-sapiens',
       title: 'Sapiens',
       author: 'Yuval Noah Harari',
@@ -101,7 +113,7 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       updatedAt: daysAgo(2),
     },
     {
-      // In the trash, half read. One of its sessions removed pages.
+      // In the trash, half read, without a genre. One of its sessions removed pages.
       id: 'dummy-rayuela',
       title: 'Rayuela',
       author: 'Julio Cortázar',
@@ -118,6 +130,7 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       totalPages: 326,
       pagesRead: pagesRead('orwell'),
       updatedAt: lastRead('orwell'),
+      genre: 'scienceFiction',
       completedAt: daysAgo(400),
       deletedAt: daysAgo(30),
     },
@@ -144,6 +157,8 @@ export function dummyData(now: Date, settings: DummyData['settings'] = {}): Dumm
       name: 'Ana',
       genres: ['fantasy', 'scienceFiction', 'mystery'],
       authors: ['Frank Herbert', 'Gabriel García Márquez'],
+      // Today's 82 pages meet the daily goal.
+      goals: { pagesPerDay: 30, booksPerYear: 12 },
     },
     settings,
   }
@@ -163,8 +178,12 @@ export const EXPECTED = {
   month: 1134,
   year: 2217,
   allTime: 2543,
-  /** "El nombre del viento": first session 12 days ago, confirmed today. */
-  vientoDays: 13,
+  /**
+   * "El nombre del viento": first session 12 days ago, last page logged
+   * yesterday. A book is finished on the day its last page was logged, so
+   * confirming it today still gives 12 days.
+   */
+  vientoDays: 12,
 }
 
 /** The dummy data as a backup file's contents (see src/backup.ts for the layout). */
@@ -172,7 +191,7 @@ export function dummyBackup(now: Date, settings: DummyData['settings'] = {}) {
   return {
     app: 'book-seeker',
     format: 1,
-    appVersion: '0.5.0',
+    appVersion: '0.6.0',
     exportedAt: now.toISOString(),
     ...dummyData(now, settings),
   }

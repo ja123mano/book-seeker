@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Range } from './metrics'
+import type { FinishedScope } from './stats'
 import type { Genre } from './profile'
 
 export const LANGS = ['en', 'es'] as const
@@ -18,8 +19,9 @@ const es = {
     `${books} ${books === 1 ? 'libro' : 'libros'} · ${finished} ${finished === 1 ? 'terminado' : 'terminados'} · ${pages} páginas leídas`,
   empty: 'Aún no hay libros. Agrega el primero.',
   addBook: 'Agregar libro',
-  openMenu: 'Abrir menú',
   menu: 'Menú',
+  navigation: 'Navegación',
+  navHome: 'Inicio',
   back: 'Volver',
   close: 'Cerrar',
 
@@ -46,6 +48,11 @@ const es = {
   booksReadLabel: (n: number): string => (n === 1 ? 'libro leído' : 'libros leídos'),
   pagesLeft: (n: number) => (n === 1 ? 'Falta 1 página' : `Faltan ${n} páginas`),
   currentPage: 'Página actual',
+  readingDay: 'Día de lectura',
+  today: 'Hoy',
+  yesterday: 'Ayer',
+  otherDate: 'Otra fecha…',
+  dateField: 'Fecha',
 
   newBook: 'Nuevo libro',
   editBook: 'Editar libro',
@@ -53,6 +60,8 @@ const es = {
   fieldAuthor: 'Autor',
   fieldTotalPages: 'Páginas totales',
   fieldPagesRead: 'Páginas leídas',
+  fieldGenre: 'Género',
+  noGenre: 'Sin género',
   delete: 'Eliminar',
   cancel: 'Cancelar',
   discardConfirm: '¿Descartar los cambios sin guardar?',
@@ -119,12 +128,13 @@ const es = {
       question: 'Cómo usar la app',
       steps: [
         'Toca el botón + para agregar un libro. Escribe el título y toca "Buscar en Google Books" para llenar el autor, las páginas y la portada. También puedes escribir los datos a mano.',
-        'Cuando leas, escribe tu página actual en la tarjeta del libro, o toca +1, +10 o +25.',
+        'Cuando leas, escribe tu página actual en la tarjeta del libro, o toca +1, +10 o +25. Si las páginas son de otro día, elige antes el "Día de lectura".',
         'La barra muestra tu avance. Al llegar a la última página, toca "¿Completar libro?" para marcarlo como terminado.',
         'Toca "Editar" para corregir los datos de un libro o eliminarlo.',
         'Un libro eliminado va a la papelera. Ábrela desde el menú para restaurarlo o borrarlo para siempre.',
         'Para traer libros desde una hoja de cálculo, abre el menú y toca "Importar Excel". El archivo debe ser .xlsx. "Exportar Excel" crea un archivo con tu lista de libros.',
-        'Métricas muestra tus libros terminados, tus páginas leídas y una gráfica de páginas por día, semana, mes o año.',
+        'Métricas muestra tus libros terminados, tus páginas leídas, tu racha de lectura, un calendario del año y gráficas por periodo, por libro y por género.',
+        'En Perfil puedes fijar una meta de páginas por día y de libros por año. Tu avance aparece en la pantalla principal.',
         'En Ajustes puedes cambiar el idioma, el tema y el tamaño de letra.',
       ],
     },
@@ -155,6 +165,14 @@ const es = {
   authorName: 'Nombre del autor',
   add: 'Agregar',
   removeAuthor: (name: string) => `Quitar a ${name}`,
+  goalsTitle: 'Metas',
+  goalPagesPerDay: 'Páginas por día',
+  goalBooksPerYear: 'Libros por año',
+  goalsHint: 'Deja un campo vacío para no tener esa meta.',
+  goalToday: (done: string, goal: string) => `Hoy: ${done} de ${goal} páginas`,
+  goalYear: (year: number, done: string, goal: string) => `${year}: ${done} de ${goal} libros`,
+  goalDaysMet: (met: number, days: number) =>
+    `Meta diaria cumplida en ${met} de los últimos ${days} días`,
   genres: {
     romance: 'Romance',
     mystery: 'Misterio',
@@ -203,6 +221,39 @@ const es = {
   viewTable: 'Ver como tabla',
   tablePeriod: 'Periodo',
   tablePages: 'Páginas',
+  comparison: (difference: string, percent: string | null, range: Range): string => {
+    const before = {
+      day: 'ayer',
+      week: 'los 7 días anteriores',
+      month: 'los 30 días anteriores',
+      year: 'los 12 meses anteriores',
+      max: '',
+    }[range]
+    return `${difference}${percent ? ` (${percent})` : ''} frente a ${before}`
+  },
+  streakCurrent: 'Racha actual',
+  streakLongest: 'Racha más larga',
+  daysCount: (n: number, formatted: string): string =>
+    n === 1 ? `${formatted} día` : `${formatted} días`,
+  dateRange: (start: string, end: string) => `${start} – ${end}`,
+  pagesPerBook: 'Páginas por libro',
+  pagesPerGenre: 'Páginas por género',
+  erasedBooks: 'Libros borrados',
+  calendarTitle: 'Páginas por día, últimos 12 meses',
+  calendarHint: 'Toca un día para ver sus páginas.',
+  calendarLess: 'Menos',
+  calendarMore: 'Más',
+  tableDay: 'Día',
+  booksFinished: 'Libros terminados',
+  finishedScopes: { year: 'Últimos 12 meses', all: 'Desde el inicio' } satisfies Record<
+    FinishedScope,
+    string
+  > as Record<FinishedScope, string>,
+  booksCount: (n: number, formatted: string): string =>
+    n === 1 ? `${formatted} libro` : `${formatted} libros`,
+  noBooksFinished: 'No hay libros terminados en este periodo.',
+  finishedPerGenre: 'Libros terminados por género',
+  tableBooks: 'Libros',
 
   aboutTitle: 'Acerca de',
   aboutDescription: 'Lleva el registro de tus libros y de las páginas que has leído.',
@@ -218,8 +269,9 @@ const en: Dictionary = {
     `${books} ${books === 1 ? 'book' : 'books'} · ${finished} finished · ${pages} pages read`,
   empty: 'No books yet. Add your first one.',
   addBook: 'Add book',
-  openMenu: 'Open menu',
   menu: 'Menu',
+  navigation: 'Navigation',
+  navHome: 'Home',
   back: 'Back',
   close: 'Close',
 
@@ -246,6 +298,11 @@ const en: Dictionary = {
   booksReadLabel: (n) => (n === 1 ? 'book read' : 'books read'),
   pagesLeft: (n) => (n === 1 ? '1 page left' : `${n} pages left`),
   currentPage: 'Current page',
+  readingDay: 'Reading day',
+  today: 'Today',
+  yesterday: 'Yesterday',
+  otherDate: 'Other date…',
+  dateField: 'Date',
 
   newBook: 'New book',
   editBook: 'Edit book',
@@ -253,6 +310,8 @@ const en: Dictionary = {
   fieldAuthor: 'Author',
   fieldTotalPages: 'Total pages',
   fieldPagesRead: 'Pages read',
+  fieldGenre: 'Genre',
+  noGenre: 'No genre',
   delete: 'Delete',
   cancel: 'Cancel',
   discardConfirm: 'Discard your unsaved changes?',
@@ -318,12 +377,13 @@ const en: Dictionary = {
       question: 'How to use the app',
       steps: [
         'Tap the + button to add a book. Enter the title and tap "Search Google Books" to fill in the author, the pages and the cover. You can also type the details yourself.',
-        'When you read, type your current page on the book card, or tap +1, +10 or +25.',
+        'When you read, type your current page on the book card, or tap +1, +10 or +25. If the pages belong to another day, pick the "Reading day" first.',
         'The bar shows your progress. At the last page, tap "Complete book?" to mark the book as finished.',
         'Tap "Edit" to correct a book\'s details or delete it.',
         'A deleted book goes to the trash. Open it from the menu to restore the book or erase it for good.',
         'To bring books in from a spreadsheet, open the menu and tap "Import Excel". The file must be .xlsx. "Export Excel" creates a file with your book list.',
-        'Metrics shows your finished books, your pages read and a chart of pages per day, week, month or year.',
+        'Metrics shows your finished books, your pages read, your reading streak, a calendar of the year and charts per period, per book and per genre.',
+        'In Profile you can set a goal of pages per day and of books per year. Your progress shows on the main page.',
         'In Settings you can change the language, the theme and the font size.',
       ],
     },
@@ -354,6 +414,13 @@ const en: Dictionary = {
   authorName: 'Author name',
   add: 'Add',
   removeAuthor: (name) => `Remove ${name}`,
+  goalsTitle: 'Goals',
+  goalPagesPerDay: 'Pages per day',
+  goalBooksPerYear: 'Books per year',
+  goalsHint: 'Leave a field empty to have no goal of that kind.',
+  goalToday: (done, goal) => `Today: ${done} of ${goal} pages`,
+  goalYear: (year, done, goal) => `${year}: ${done} of ${goal} books`,
+  goalDaysMet: (met, days) => `Daily goal met on ${met} of the last ${days} days`,
   genres: {
     romance: 'Romance',
     mystery: 'Mystery',
@@ -398,6 +465,34 @@ const en: Dictionary = {
   viewTable: 'View as table',
   tablePeriod: 'Period',
   tablePages: 'Pages',
+  comparison: (difference, percent, range) => {
+    const before = {
+      day: 'yesterday',
+      week: 'the 7 days before',
+      month: 'the 30 days before',
+      year: 'the 12 months before',
+      max: '',
+    }[range]
+    return `${difference}${percent ? ` (${percent})` : ''} vs. ${before}`
+  },
+  streakCurrent: 'Current streak',
+  streakLongest: 'Longest streak',
+  daysCount: (n, formatted) => (n === 1 ? `${formatted} day` : `${formatted} days`),
+  dateRange: (start, end) => `${start} – ${end}`,
+  pagesPerBook: 'Pages per book',
+  pagesPerGenre: 'Pages per genre',
+  erasedBooks: 'Erased books',
+  calendarTitle: 'Pages per day, last 12 months',
+  calendarHint: 'Tap a day to see its pages.',
+  calendarLess: 'Less',
+  calendarMore: 'More',
+  tableDay: 'Day',
+  booksFinished: 'Books finished',
+  finishedScopes: { year: 'Last 12 months', all: 'All time' },
+  booksCount: (n, formatted) => (n === 1 ? `${formatted} book` : `${formatted} books`),
+  noBooksFinished: 'No books finished in this period.',
+  finishedPerGenre: 'Books finished per genre',
+  tableBooks: 'Books',
 
   aboutTitle: 'About',
   aboutDescription: 'Keep track of your books and the pages you have read.',

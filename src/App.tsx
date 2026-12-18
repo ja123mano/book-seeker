@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookCard } from './components/BookCard'
 import { BookForm, type BookFormHandle } from './components/BookForm'
+import { BottomNav, type NavTarget } from './components/BottomNav'
 import { Celebration, type CelebrationInfo } from './components/Celebration'
+import { GoalBar } from './components/GoalBar'
 import { AboutPage, HelpPage } from './components/InfoPages'
+import { MenuPage } from './components/MenuPage'
 import { MetricsPage } from './components/MetricsPage'
 import { ProfilePage } from './components/ProfilePage'
 import { SettingsPage } from './components/SettingsPage'
-import { SidePanel } from './components/SidePanel'
 import { TrashPage } from './components/TrashPage'
 import { buildBackup, parseBackup } from './backup'
-import { daysTaken, dropStaleCompletions, isFinished } from './completion'
+import { completionDate, daysTaken, dropStaleCompletions, isFinished } from './completion'
 import { downloadBlob, fileDate } from './download'
 import { buildExcel } from './exportExcel'
 import { detectLang, dictionaries, I18nContext } from './i18n'
 import { mergeImport, parseExcel } from './importExcel'
 import { loadProfile, saveProfile, type Profile } from './profile'
 import { applySettings, loadSettings, saveSettings, syncThemeColor, type Settings } from './settings'
+import { finishedInYear, pagesOnDay } from './stats'
 import {
   atLastPage,
   diffLog,
@@ -25,11 +28,25 @@ import {
   type LogEntry,
 } from './storage'
 import { useBackButton } from './useBackButton'
+import { useNow } from './useNow'
 import { clamp } from './util'
 
 const store = localStore
 
-type View = 'home' | 'profile' | 'metrics' | 'trash' | 'settings' | 'help' | 'about'
+type View = 'home' | 'menu' | 'profile' | 'metrics' | 'trash' | 'settings' | 'help' | 'about'
+
+// The bar's button that leads to each screen. Screens opened from the menu
+// page light up the Menu button.
+const NAV_OF: Record<View, NavTarget> = {
+  home: 'home',
+  profile: 'profile',
+  settings: 'settings',
+  menu: 'menu',
+  metrics: 'menu',
+  trash: 'menu',
+  help: 'menu',
+  about: 'menu',
+}
 
 export default function App() {
   // Every stored book, including the ones in the trash.
@@ -39,13 +56,14 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [profile, setProfile] = useState<Profile>(loadProfile)
   const [view, setView] = useState<View>('home')
-  const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Book | 'new' | null>(null)
   const [notice, setNotice] = useState('')
   const [celebration, setCelebration] = useState<CelebrationInfo | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
   const formRef = useRef<BookFormHandle>(null)
+  // Which day it is, for the goals on the book list.
+  const now = useNow()
 
   const lang = settings.language ?? detectLang()
   const t = dictionaries[lang]
@@ -71,10 +89,11 @@ export default function App() {
     return () => dark.removeEventListener('change', syncThemeColor)
   }, [])
 
-  // The phone's back button closes whatever is open, topmost first.
+  // The phone's back button closes whatever is open, topmost first. Every
+  // screen is one layer, whichever screen it is: moving between screens with
+  // the bar replaces the screen, so back always returns to the book list.
   useBackButton([
     { open: view !== 'home', close: () => setView('home') },
-    { open: panelOpen, close: () => setPanelOpen(false) },
     // The form asks before it closes with unsaved changes, and may stay open.
     { open: editing !== null, close: () => formRef.current?.requestClose() },
     { open: celebration !== null, close: () => setCelebration(null) },
@@ -82,10 +101,11 @@ export default function App() {
 
   if (all === null) return null
 
-  const commit = (changed: Book[]) => {
+  /** `day` is the reading day the changed pages count for; without it, now. */
+  const commit = (changed: Book[], day?: Date | null) => {
     // A book that is no longer at its last page stops being finished.
     const next = dropStaleCompletions(changed)
-    const entries = diffLog(all, next)
+    const entries = diffLog(all, next, day?.toISOString())
     if (entries.length > 0) {
       const nextLog = [...log, ...entries]
       setLog(nextLog)
@@ -135,26 +155,28 @@ export default function App() {
     commit(all.filter((b) => !ids.includes(b.id)))
   }
 
-  const setPagesRead = (book: Book, pages: number) => {
+  const setPagesRead = (book: Book, pages: number, day: Date | null) => {
     const pagesRead = clamp(Math.round(pages), 0, book.totalPages)
     if (pagesRead === book.pagesRead) return
     commit(
       all.map((b) =>
         b.id === book.id ? { ...b, pagesRead, updatedAt: new Date().toISOString() } : b,
       ),
+      day,
     )
   }
 
   // The user confirmed a book at its last page as finished.
   const complete = (book: Book) => {
     if (!atLastPage(book) || book.completedAt) return
-    const now = new Date()
-    const next = all.map((b) => (b.id === book.id ? { ...b, completedAt: now.toISOString() } : b))
+    // Finished on the day the last page was logged, not the day of this tap.
+    const when = completionDate(log, book.id, new Date())
+    const next = all.map((b) => (b.id === book.id ? { ...b, completedAt: when.toISOString() } : b))
     commit(next)
     setCelebration({
       title: book.title,
       pages: book.totalPages,
-      days: daysTaken(log, book.id, now),
+      days: daysTaken(log, book.id, when),
       booksRead: next.filter((b) => !b.deletedAt && isFinished(b)).length,
     })
   }
@@ -165,12 +187,11 @@ export default function App() {
       return
     }
     try {
-      const blob = await buildExcel(books, [
-        t.fieldTitle,
-        t.fieldAuthor,
-        t.fieldTotalPages,
-        t.fieldPagesRead,
-      ])
+      const blob = await buildExcel(
+        books,
+        [t.fieldTitle, t.fieldAuthor, t.fieldTotalPages, t.fieldPagesRead, t.fieldGenre],
+        (genre) => t.genres[genre],
+      )
       downloadBlob(blob, `book-seeker-${fileDate(new Date())}.xlsx`)
       setNotice(t.exportDone(books.length))
     } catch {
@@ -224,6 +245,8 @@ export default function App() {
     const summary = t.importSummary(added, updated)
     if (!confirm(t.importConfirm(rows.length, summary))) return
     commit(next)
+    // To the book list, where the imported books are.
+    setView('home')
     setNotice(t.importDone(summary))
   }
 
@@ -231,12 +254,53 @@ export default function App() {
   const finished = books.filter(isFinished).length
   const goHome = () => setView('home')
 
+  const { pagesPerDay, booksPerYear } = profile.goals
+  const todayPages = pagesOnDay(log, now)
+  const yearBooks = finishedInYear(books, now.getFullYear())
+  const number = (n: number) => n.toLocaleString(lang)
+
+  // The app's message about the last action. Shown on the book list and on
+  // the menu page, where the actions that produce it are.
+  const noticeLine = notice && (
+    <p className="notice" role="status">
+      {notice}{' '}
+      <button className="link" onClick={() => setNotice('')}>
+        {t.close}
+      </button>
+    </p>
+  )
+
   return (
     <I18nContext.Provider value={{ lang, t }}>
+      {view === 'menu' && (
+        <MenuPage
+          onBack={goHome}
+          userName={profile.name.trim()}
+          notice={noticeLine}
+          items={[
+            { icon: 'metrics', label: t.navMetrics, onSelect: () => setView('metrics') },
+            { icon: 'import', label: t.navImport, onSelect: () => fileRef.current?.click() },
+            { icon: 'export', label: t.navExport, onSelect: () => void exportExcel() },
+            { icon: 'backup', label: t.navBackup, onSelect: saveBackup },
+            { icon: 'restore', label: t.navRestore, onSelect: () => backupRef.current?.click() },
+            { icon: 'trash', label: t.navTrash(trash.length), onSelect: () => setView('trash') },
+            { icon: 'help', label: t.navHelp, onSelect: () => setView('help') },
+            { icon: 'about', label: t.navAbout, onSelect: () => setView('about') },
+          ]}
+        />
+      )}
       {view === 'profile' && (
         <ProfilePage profile={profile} onChange={changeProfile} onBack={goHome} />
       )}
-      {view === 'metrics' && <MetricsPage books={books} log={log} onBack={goHome} />}
+      {view === 'metrics' && (
+        <MetricsPage
+          books={books}
+          allBooks={all}
+          log={log}
+          goals={profile.goals}
+          onBack={goHome}
+        />
+      )}
       {view === 'trash' && (
         <TrashPage trash={trash} onRestore={restore} onPurge={purge} onBack={goHome} />
       )}
@@ -247,27 +311,31 @@ export default function App() {
       {view === 'about' && <AboutPage onBack={goHome} />}
 
       {view === 'home' && (
-        <main>
+        <main className="home">
           <header>
-            <div className="title-row">
-              <button className="icon" onClick={() => setPanelOpen(true)} aria-label={t.openMenu}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
-              </button>
-              <h1>{t.homeTitle}</h1>
-            </div>
+            <h1>{t.homeTitle}</h1>
             <p className="summary">
               {t.summary(books.length, finished, totalRead.toLocaleString(lang))}
             </p>
-            {notice && (
-              <p className="notice" role="status">
-                {notice}{' '}
-                <button className="link" onClick={() => setNotice('')}>
-                  {t.close}
-                </button>
-              </p>
+            {(pagesPerDay || booksPerYear) && (
+              <div className="goals" role="group" aria-label={t.goalsTitle}>
+                {pagesPerDay && (
+                  <GoalBar
+                    text={t.goalToday(number(todayPages), number(pagesPerDay))}
+                    done={todayPages}
+                    goal={pagesPerDay}
+                  />
+                )}
+                {booksPerYear && (
+                  <GoalBar
+                    text={t.goalYear(now.getFullYear(), number(yearBooks), number(booksPerYear))}
+                    done={yearBooks}
+                    goal={booksPerYear}
+                  />
+                )}
+              </div>
             )}
+            {noticeLine}
           </header>
 
           {books.length === 0 && <p className="empty">{t.empty}</p>}
@@ -277,7 +345,7 @@ export default function App() {
               <BookCard
                 key={book.id}
                 book={book}
-                onPages={(pages) => setPagesRead(book, pages)}
+                onPages={(pages, day) => setPagesRead(book, pages, day)}
                 onComplete={() => complete(book)}
                 onEdit={() => setEditing(book)}
               />
@@ -290,7 +358,7 @@ export default function App() {
         </main>
       )}
 
-      {/* Stays mounted on every view so the side panel's import item can open it. */}
+      {/* Stays mounted on every view so the menu page's import item can open it. */}
       <input
         ref={fileRef}
         type="file"
@@ -315,24 +383,7 @@ export default function App() {
         }}
       />
 
-      {panelOpen && (
-        <SidePanel
-          onClose={() => setPanelOpen(false)}
-          userName={profile.name.trim()}
-          items={[
-            { label: t.navProfile, onSelect: () => setView('profile') },
-            { label: t.navMetrics, onSelect: () => setView('metrics') },
-            { label: t.navImport, onSelect: () => fileRef.current?.click() },
-            { label: t.navExport, onSelect: () => void exportExcel() },
-            { label: t.navBackup, onSelect: saveBackup },
-            { label: t.navRestore, onSelect: () => backupRef.current?.click() },
-            { label: t.navTrash(trash.length), onSelect: () => setView('trash') },
-            { label: t.navSettings, onSelect: () => setView('settings') },
-            { label: t.navHelp, onSelect: () => setView('help') },
-            { label: t.navAbout, onSelect: () => setView('about') },
-          ]}
-        />
-      )}
+      <BottomNav current={NAV_OF[view]} onGo={setView} />
 
       {editing && (
         <BookForm

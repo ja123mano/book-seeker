@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from 'react'
 import { searchBooks, SearchOfflineError, type BookResult } from '../googleBooks'
 import { useI18n } from '../i18n'
+import { FICTION_GENRES, NONFICTION_GENRES, type Genre } from '../profile'
 import type { Book } from '../storage'
 import { clamp } from '../util'
 
@@ -35,6 +36,7 @@ export function BookForm({
   const [totalPages, setTotalPages] = useState(book ? String(book.totalPages) : '')
   const [pagesRead, setPagesRead] = useState(book ? String(book.pagesRead) : '0')
   const [cover, setCover] = useState(book?.cover)
+  const [genre, setGenre] = useState<Genre | ''>(book?.genre ?? '')
   const [search, setSearch] = useState<Search>({ status: 'idle' })
 
   const query = `${title} ${author}`.trim()
@@ -45,7 +47,8 @@ export function BookForm({
     author !== (book?.author ?? '') ||
     totalPages !== (book ? String(book.totalPages) : '') ||
     pagesRead !== (book ? String(book.pagesRead) : '0') ||
-    cover !== book?.cover
+    cover !== book?.cover ||
+    genre !== (book?.genre ?? '')
 
   // Every way of leaving without saving goes through here: Cancel, a tap
   // outside, the Escape key and the back button.
@@ -81,6 +84,8 @@ export function BookForm({
       if (result.totalPages > 0) setTotalPages(String(result.totalPages))
     }
     if (result.cover) setCover(result.cover)
+    // A suggestion only: it never replaces a genre the user already picked.
+    if (result.genre && genre === '') setGenre(result.genre)
     setSearch({ status: 'idle' })
   }
 
@@ -95,6 +100,7 @@ export function BookForm({
       pagesRead: clamp(Math.round(Number(pagesRead) || 0), 0, total),
       updatedAt: new Date().toISOString(),
       ...(cover ? { cover } : {}),
+      ...(genre ? { genre } : {}),
       // Kept only while the book stays at its last page (see completion.ts).
       ...(book?.completedAt ? { completedAt: book.completedAt } : {}),
     })
@@ -196,6 +202,26 @@ export function BookForm({
             />
           </label>
         </div>
+        <label>
+          {t.fieldGenre}
+          <select value={genre} onChange={(e) => setGenre(e.target.value as Genre | '')}>
+            <option value="">{t.noGenre}</option>
+            <optgroup label={t.fiction}>
+              {FICTION_GENRES.map((key) => (
+                <option key={key} value={key}>
+                  {t.genres[key]}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label={t.nonfiction}>
+              {NONFICTION_GENRES.map((key) => (
+                <option key={key} value={key}>
+                  {t.genres[key]}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
         <div className="actions">
           {book && (
             <button

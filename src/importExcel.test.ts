@@ -84,12 +84,12 @@ describe('mergeImport', () => {
 describe('Excel export', () => {
   it('writes a file the import reads back unchanged, in either language', async () => {
     const books = [book(), book({ id: 'b', title: 'Sin autor', author: '', totalPages: 80, pagesRead: 80 })]
-    const headerSets: [string, string, string, string][] = [
-      ['Título', 'Autor', 'Páginas totales', 'Páginas leídas'],
-      ['Title', 'Author', 'Total pages', 'Pages read'],
+    const headerSets: [string, string, string, string, string][] = [
+      ['Título', 'Autor', 'Páginas totales', 'Páginas leídas', 'Género'],
+      ['Title', 'Author', 'Total pages', 'Pages read', 'Genre'],
     ]
     for (const headers of headerSets) {
-      const blob = await buildExcel(books, headers)
+      const blob = await buildExcel(books, headers, (genre) => genre)
       const rows: Cell[][] = await readSheet(blob)
       expect(rows[0]).toEqual(headers)
       const imported = rowsToBooks(rows)

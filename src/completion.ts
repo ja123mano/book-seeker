@@ -18,6 +18,21 @@ export function dropStaleCompletions(books: Book[]): Book[] {
   })
 }
 
+/**
+ * The day a book at its last page was finished: the day of its latest reading
+ * log entry, which is the update that reached the last page. The user may
+ * confirm the book days later, or may have logged the last pages for an
+ * earlier reading day; the book was finished then, not at the confirmation.
+ * With no entry, or an entry dated after `now`, it is `now`.
+ */
+export function completionDate(log: LogEntry[], bookId: string, now: Date): Date {
+  // Latest by position: the log is kept in the order the changes were entered.
+  const last = log.findLast((entry) => entry.bookId === bookId)
+  if (!last) return now
+  const date = new Date(last.date)
+  return date.getTime() <= now.getTime() ? date : now
+}
+
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 
