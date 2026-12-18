@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from 'react'
 import { searchBooks, SearchOfflineError, type BookResult } from '../googleBooks'
 import { useI18n } from '../i18n'
 import type { Book } from '../storage'
@@ -10,16 +10,24 @@ type Search =
   | { status: 'done'; results: BookResult[] }
   | { status: 'error'; offline: boolean }
 
+/** What the app can ask of an open form. */
+export interface BookFormHandle {
+  /** Closes the form, asking first when it holds changes that would be lost. */
+  requestClose: () => void
+}
+
 export function BookForm({
   book,
   onSave,
   onDelete,
   onCancel,
+  ref,
 }: {
   book: Book | null
   onSave: (book: Book) => void
   onDelete: (id: string) => void
   onCancel: () => void
+  ref?: Ref<BookFormHandle>
 }) {
   const { t } = useI18n()
   const [title, setTitle] = useState(book?.title ?? '')
@@ -30,6 +38,29 @@ export function BookForm({
   const [search, setSearch] = useState<Search>({ status: 'idle' })
 
   const query = `${title} ${author}`.trim()
+
+  // Anything typed or picked that differs from what the form opened with.
+  const dirty =
+    title !== (book?.title ?? '') ||
+    author !== (book?.author ?? '') ||
+    totalPages !== (book ? String(book.totalPages) : '') ||
+    pagesRead !== (book ? String(book.pagesRead) : '0') ||
+    cover !== book?.cover
+
+  // Every way of leaving without saving goes through here: Cancel, a tap
+  // outside, the Escape key and the back button.
+  const requestClose = () => {
+    if (!dirty || confirm(t.discardConfirm)) onCancel()
+  }
+  useImperativeHandle(ref, () => ({ requestClose }))
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
 
   const runSearch = async () => {
     if (query === '') return
@@ -70,9 +101,16 @@ export function BookForm({
   }
 
   return (
-    <div className="overlay" onClick={onCancel}>
-      <form className="sheet" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
-        <h2>{book ? t.editBook : t.newBook}</h2>
+    <div className="overlay" onClick={requestClose}>
+      <form
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="book-form-title"
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="book-form-title">{book ? t.editBook : t.newBook}</h2>
         <label>
           {t.fieldTitle}
           <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
@@ -169,7 +207,7 @@ export function BookForm({
               {t.delete}
             </button>
           )}
-          <button type="button" className="ghost" onClick={onCancel}>
+          <button type="button" className="ghost" onClick={requestClose}>
             {t.cancel}
           </button>
           <button type="submit" className="primary">

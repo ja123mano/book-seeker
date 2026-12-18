@@ -39,6 +39,7 @@ Book Seeker tracks the books a person reads and how many pages of each they have
 Status: Shipped
 
 - Each book shows its title, author, a progress bar, the percentage read and the pages left.
+- From v0.5.0: the percentage is written as the app's language writes it (63.77% in English, 63,77 % in Spanish).
 - A book whose pages read equal its total pages is marked "Terminado".
 - The header shows the number of books, the number finished and the total pages read.
 
@@ -53,6 +54,7 @@ Status: Shipped
 
 - A form with title (required), author, total pages (required) and pages read.
 - The same form edits an existing book.
+- From v0.5.0: leaving the form with unsaved changes asks first. This covers Cancel, a tap outside the form, the Escape key and the back button (F-024). Saving never asks.
 
 ### F-004 Trash and restore
 Status: Shipped
@@ -264,6 +266,7 @@ How it works:
 - The browser tests never call Google Books: the test answers in its place, so no API key is needed.
 - The progress bar test measures the bar against its card. With the v0.3.0 mistake put back on purpose, it fails.
 - `.github/workflows/test.yml` runs lint, the logic tests and the browser tests on every push to a branch other than `main`. `deploy.yml` runs the same workflow first on a push to `main`, and builds only if it passes.
+- After the interface audit, they also cover the form's unsaved-changes question, the percentage format in both languages, the scroll lock behind open sheets, and long unbroken words at 320px.
 - Not covered: Safari and Firefox, a physical phone, the service worker (offline use, update reload, the cover cache), and the Spanish texts beyond a language switch.
 
 ### F-024 Phone back button
@@ -356,6 +359,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | Audited the interface against the Vercel Web Interface Guidelines and fixed, on `develop` for v0.5.0: the book form asks before closing with unsaved changes and is a dialog that closes with Escape (F-003); the percentage follows the language (F-001); buttons no longer zoom the page on quick taps and show a pressed state; the page behind an open form, panel or banner does not scroll; long unbroken words wrap. Not changed, by choice: sentence case stays, and the open screen stays out of the page address (F-024). |
 | 2026-12-17 | Built v0.5.0 on `develop`, not released yet: F-021 (export and backup), F-022 (no sample book), F-023 (automated tests), F-024 (back button) and F-025 (completion celebration). |
 | 2026-12-17 | Confirmed the last two F-025 assumptions. Work now goes to the `develop` branch; merging it into `main` releases. |
 | 2026-12-17 | Detailed F-025: a "Complete book?" button confirms completion before the celebration; confetti; a finished color per theme. |

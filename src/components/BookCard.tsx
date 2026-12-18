@@ -16,7 +16,7 @@ export function BookCard({
   onComplete: () => void
   onEdit: () => void
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [draft, setDraft] = useState(String(book.pagesRead))
   // When the stored page changes, the field shows it. This is done while
   // rendering, not by remounting the card, so the progress bar can animate.
@@ -42,6 +42,12 @@ export function BookCard({
   }
 
   const pct = percent(book)
+  // Written the way the language writes it: 63.77% in English, 63,77 % in Spanish.
+  const pctText = new Intl.NumberFormat(lang, {
+    style: 'percent',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(pct / 100)
   const left = book.totalPages - book.pagesRead
   const atEnd = atLastPage(book)
 
@@ -79,7 +85,7 @@ export function BookCard({
       </div>
 
       <p className="stats">
-        <strong>{pct.toFixed(2)}%</strong>
+        <strong>{pctText}</strong>
         <span>{finished ? t.finished : atEnd ? t.allPagesRead : t.pagesLeft(left)}</span>
       </p>
 

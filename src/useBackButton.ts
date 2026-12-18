@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 /** Something on top of the book list that the back button should close. */
 export interface BackLayer {
   open: boolean
+  /** May leave the layer open, for example when the user keeps unsaved changes. */
   close: () => void
 }
 
@@ -42,6 +43,16 @@ export function useBackButton(layers: BackLayer[]) {
       }
       // The user went back: close from the top down to the entry's depth.
       for (const layer of open.slice(target).reverse()) layer.close()
+      // A layer that refused to close has lost its history entry: give it back,
+      // or the next step back would leave the app. If the layer is in fact
+      // closing, the effect below steps back over the extra entry.
+      setTimeout(() => {
+        if (rewinding.current) return
+        const stillOpen = latest.current.filter((layer) => layer.open).length
+        for (let d = depthOf(history.state) + 1; d <= stillOpen; d++) {
+          history.pushState({ bsDepth: d }, '')
+        }
+      })
       // The user went forward to an entry whose layer is gone: step back again.
       if (target > open.length) {
         rewinding.current = true

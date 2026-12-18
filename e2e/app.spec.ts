@@ -365,6 +365,78 @@ test('a Google Books result fills in a new book and gives it a cover', async ({ 
   )
 })
 
+test('the book form asks before closing with unsaved changes', async ({ page }) => {
+  const form = page.getByRole('dialog', { name: 'New book' })
+  const title = page.getByLabel('Title', { exact: true })
+  let asked = 0
+  let answer = false
+  page.on('dialog', (dialog) => {
+    asked++
+    expect(dialog.message()).toBe('Discard your unsaved changes?')
+    void (answer ? dialog.accept() : dialog.dismiss())
+  })
+
+  // Untouched, it closes without a question: outside tap, Escape, Cancel.
+  await page.getByRole('button', { name: 'Add book' }).click()
+  await page.locator('.overlay').click({ position: { x: 10, y: 10 } })
+  await expect(form).toBeHidden()
+  await page.getByRole('button', { name: 'Add book' }).click()
+  await page.keyboard.press('Escape')
+  await expect(form).toBeHidden()
+  expect(asked).toBe(0)
+
+  // With something typed, each way out asks, and "no" keeps the form and the text.
+  await page.getByRole('button', { name: 'Add book' }).click()
+  await title.fill('Dune')
+  await page.locator('.overlay').click({ position: { x: 10, y: 10 } })
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.goBack()
+  await expect.poll(() => asked).toBe(4)
+  await expect(form).toBeVisible()
+  await expect(title).toHaveValue('Dune')
+
+  // Refusing the back button did not use up the form's history entry:
+  // going back again still closes the form instead of leaving the app.
+  await expect.poll(() => page.evaluate(() => history.state)).toEqual({ bsDepth: 1 })
+  answer = true
+  await page.goBack()
+  await expect(form).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'My books' })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => history.state)).toEqual({ bsDepth: 0 })
+  await expect(page.locator('.books .card')).toHaveCount(0)
+
+  // Saving never asks.
+  asked = 0
+  await addBook(page, { title: 'Dune', total: 200 })
+  expect(asked).toBe(0)
+})
+
+test('the percentage is written the way the language writes it', async ({ page }) => {
+  await addBook(page, { title: 'Dune', total: 552, read: 352 })
+  await expect(card(page, 'Dune').locator('.stats strong')).toHaveText('63.77%')
+  await openMenu(page, 'Settings')
+  await page.getByRole('button', { name: 'Español' }).click()
+  await page.getByRole('button', { name: 'Volver' }).click()
+  await expect(card(page, 'Dune').locator('.stats strong')).toHaveText(/^63,77\s%$/)
+})
+
+test('the page behind an open sheet does not scroll, and buttons do not zoom on double tap', async ({ page }) => {
+  for (const n of [1, 2, 3, 4, 5]) await addBook(page, { title: `Book ${n}`, total: 100 })
+  const scrolls = () => page.evaluate(() => getComputedStyle(document.body).overflowY !== 'hidden')
+  expect(await scrolls()).toBe(true)
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  expect(await scrolls()).toBe(false)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Add book' }).click()
+  expect(await scrolls()).toBe(false)
+  await page.keyboard.press('Escape')
+  expect(await scrolls()).toBe(true)
+
+  const plusOne = card(page, 'Book 1').getByRole('button', { name: '+1', exact: true })
+  expect(await plusOne.evaluate((el) => getComputedStyle(el).touchAction)).toBe('manipulation')
+})
+
 test('nothing overflows sideways on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await addBook(page, { title: 'A book with quite a long title to wrap', author: 'An Author', total: 10, read: 10 })
@@ -376,5 +448,22 @@ test('nothing overflows sideways on a narrow phone', async ({ page }) => {
   expect(await overflow()).toBe(0)
   await page.getByRole('button', { name: 'Continue' }).click()
   await openMenu(page, 'Metrics')
+  expect(await overflow()).toBe(0)
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  // A title and names typed as one long word wrap instead of widening the page.
+  const word = 'Supercalifragilisticexpialidocious'.repeat(3)
+  await addBook(page, { title: word, author: word, total: 10 })
+  expect(await overflow()).toBe(0)
+  await card(page, word).getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await openMenu(page, 'Trash (1)')
+  await expect(page.getByText(word).first()).toBeVisible()
+  expect(await overflow()).toBe(0)
+  await page.getByRole('button', { name: 'Back' }).click()
+  await openMenu(page, 'Profile')
+  await page.getByPlaceholder('Author name').fill(word)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.locator('.authors li')).toHaveCount(1)
   expect(await overflow()).toBe(0)
 })

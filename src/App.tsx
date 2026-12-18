@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookCard } from './components/BookCard'
-import { BookForm } from './components/BookForm'
+import { BookForm, type BookFormHandle } from './components/BookForm'
 import { Celebration, type CelebrationInfo } from './components/Celebration'
 import { AboutPage, HelpPage } from './components/InfoPages'
 import { MetricsPage } from './components/MetricsPage'
@@ -45,6 +45,7 @@ export default function App() {
   const [celebration, setCelebration] = useState<CelebrationInfo | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<BookFormHandle>(null)
 
   const lang = settings.language ?? detectLang()
   const t = dictionaries[lang]
@@ -74,7 +75,8 @@ export default function App() {
   useBackButton([
     { open: view !== 'home', close: () => setView('home') },
     { open: panelOpen, close: () => setPanelOpen(false) },
-    { open: editing !== null, close: () => setEditing(null) },
+    // The form asks before it closes with unsaved changes, and may stay open.
+    { open: editing !== null, close: () => formRef.current?.requestClose() },
     { open: celebration !== null, close: () => setCelebration(null) },
   ])
 
@@ -333,6 +335,7 @@ export default function App() {
 
       {editing && (
         <BookForm
+          ref={formRef}
           book={editing === 'new' ? null : editing}
           onSave={upsert}
           onDelete={remove}
