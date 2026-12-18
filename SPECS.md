@@ -269,6 +269,7 @@ How it works:
 - After the interface audit, they also cover the form's unsaved-changes question, the percentage format in both languages, the scroll lock behind open sheets, and long unbroken words at 320px.
 - A dummy data set (`e2e/fixtures/dummyData.ts`) holds seven books of every kind (in progress with a cover, finished, at the last page and not confirmed, not started, two in the trash), 17 reading sessions over 14 months, a profile and settings. Its dates are counted back from the moment it is built, so the charts always have data. `e2e/dummy-data.spec.ts` runs each v0.5.0 feature against it.
 - `npm run dummy-data` writes the same data to `dummy-data/dummy-backup.json` and a sample sheet to `dummy-data/dummy-books.xlsx`, to load by hand with "Restore backup" and "Import Excel". The folder is not committed.
+- `npm run dev:dummy` starts the development server at http://localhost:5180/ and puts the dummy data in a browser that has no books stored for that address. It has its own port, so it leaves the data of the usual development address (port 5173) alone. To start again from the dummy data, clear the site data for that address.
 - Not covered: Safari and Firefox, a physical phone, the service worker (offline use, update reload, the cover cache), and the Spanish texts beyond a language switch.
 
 ### F-024 Phone back button
@@ -361,6 +362,7 @@ Newest first.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | Added `npm run dev:dummy`: a development server that starts with the dummy data (F-023). |
 | 2026-12-18 | Added a dummy data set and 13 browser tests that run each v0.5.0 feature against it (F-023). They found one fault, fixed on `develop`: after restoring a backup saved in another language, the "backup restored" notice appeared in the previous language (F-021). |
 | 2026-12-18 | Fixed on `develop`, before release: the metrics chart's axis numbers were broken into one digit per line by the audit's long-word wrapping rule (F-009). The rule now applies only to text the user types. A browser test checks the axis labels. |
 | 2026-12-18 | Audited the interface against the Vercel Web Interface Guidelines and fixed, on `develop` for v0.5.0: the book form asks before closing with unsaved changes and is a dialog that closes with Escape (F-003); the percentage follows the language (F-001); buttons no longer zoom the page on quick taps and show a pressed state; the page behind an open form, panel or banner does not scroll; long unbroken words wrap. Not changed, by choice: sentence case stays, and the open screen stays out of the page address (F-024). |

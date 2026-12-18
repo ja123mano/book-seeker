@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "dev:dummy": "vite --mode dummy --port 5180 --strictPort",
     "dummy-data": "node e2e/fixtures/writeDummyFiles.ts",
     "preview": "vite preview"
   },
